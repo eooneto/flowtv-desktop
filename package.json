@@ -1,0 +1,49 @@
+{
+  "name": "flowtv-desktop",
+  "version": "1.0.1",
+  "description": "Meu player de TV para desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "keywords": [],
+  "author": "Bios Repair",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eooneto/flowtv-desktop.git"
+  },
+  "devDependencies": {
+    "electron": "^25.9.8",
+    "electron-builder": "^24.6.4"
+  },
+  "dependencies": {
+    "electron-log": "^4.4.8",
+    "electron-updater": "^6.1.1"
+  },
+  "build": {
+    "appId": "com.biosrepair.flowtv",
+    "productName": "FlowTV",
+    "files": [
+      "**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "eooneto",
+      "repo": "flowtv-desktop"
+    }
+  }
+}

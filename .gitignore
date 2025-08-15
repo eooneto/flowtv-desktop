@@ -1,0 +1,8 @@
+# Dependências
+node_modules/
+
+# Arquivos de build (instaladores, etc.)
+dist/
+
+# Arquivos de log
+*.log
