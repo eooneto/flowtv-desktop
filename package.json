@@ -1,11 +1,12 @@
 {
   "name": "flowtv-desktop",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Meu player de TV para desktop",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "release": "electron-builder --publish always"
   },
   "keywords": [],
   "author": "Bios Repair",

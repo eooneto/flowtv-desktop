@@ -1,37 +1,53 @@
 // main.js
-const { app, BrowserWindow, session, dialog } = require('electron');
+const { app, BrowserWindow, session, dialog, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
 
 // Configura o log para o auto-updater
-// Isso criará um arquivo de log que ajuda a depurar problemas de atualização
 log.transports.file.level = 'info';
 autoUpdater.logger = log;
 
-// Deixa a variável da janela aqui para ser acessível globalmente
+// Lógica de Configurações do Sistema
+const configPath = path.join(app.getPath('userData'), 'flowtv_config.json');
+let appConfig = { fullscreen: false };
+try {
+    if (fs.existsSync(configPath)) {
+        appConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    }
+} catch (e) {
+    log.error('Erro ao carregar configurações: ' + e);
+}
+
+ipcMain.handle('get-config', () => appConfig);
+ipcMain.on('save-config', (e, newConfig) => {
+    appConfig = { ...appConfig, ...newConfig };
+    fs.writeFileSync(configPath, JSON.stringify(appConfig));
+});
+
 let mainWindow;
+
+ipcMain.on('set-fullscreen', (e, val) => {
+    if (mainWindow) mainWindow.setFullScreen(val);
+});
 
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 720,
+    fullscreen: appConfig.fullscreen, // Inicializa baseado na configuração
     icon: path.join(__dirname, 'build/icon.ico'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      // Se você precisar de comunicação entre o main e o frontend, adicione um preload script
-      // preload: path.join(__dirname, 'preload.js') 
+      preload: path.join(__dirname, 'preload.js') 
     }
   });
 
   // Remove o menu superior padrão do aplicativo
   mainWindow.setMenu(null);
   mainWindow.loadFile('index.html');
-
-  // A linha do DevTools foi removida para a versão de produção
-  // Para depurar, você pode descomentar a linha abaixo:
-  // mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
