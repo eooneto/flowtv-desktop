@@ -24,7 +24,10 @@ class AparelhoTest {
     /** Digita como uma pessoa: toca no campo, espera o teclado, escreve e fecha o teclado. */
     private fun type(l: String, t: String) {
         (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).click(); Thread.sleep(1200)
-        d.executeShellCommand("input text $t"); Thread.sleep(900)
+        val at = System.currentTimeMillis(); d.executeShellCommand("input text $t")
+        fun now() = runCatching { d.findObject(By.desc(l))?.text?.length }.getOrNull() ?: 0
+        while (now() != t.length && System.currentTimeMillis() - at < 15_000) Thread.sleep(200)
+        android.util.Log.i("NITE", "digitou $l: ${now()} de ${t.length} em ${System.currentTimeMillis() - at} ms")
         if ("mInputShown=true" in d.executeShellCommand("dumpsys input_method")) { d.pressBack(); Thread.sleep(700) }
     }
     /** A tela inicial do emulador às vezes trava e cobre o app com um aviso. */

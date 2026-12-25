@@ -41,7 +41,7 @@ fun Waves(modifier: Modifier = Modifier, push: Int = 0) {
     var time by remember { mutableFloatStateOf(6f) }; val boost = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(push) { if (push > 0) { boost.snapTo(1f); boost.animateTo(0f, androidx.compose.animation.core.tween(1400)) } }
     val still = android.provider.Settings.Global.getFloat(androidx.compose.ui.platform.LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    if (!still) LaunchedEffect(Unit) { var last = 0L; while (isActive) withFrameNanos { if (last != 0L) time += (it - last) / 1e9f * (1f + boost.value * 5f); last = it } }
+    if (!still) LaunchedEffect(Unit) { var last = 0L; while (isActive) withFrameNanos { if (last == 0L) last = it else if (it - last > 30_000_000) { time += (it - last) / 1e9f * (1f + boost.value * 5f); last = it } } }
     val n = 40; val pos = remember { FloatArray(n * 5 * 12) }; val col = remember { IntArray(n * 5 * 6) }; val fillP = remember { android.graphics.Path() }
     val light = remember { android.graphics.Paint().apply { isAntiAlias = true } }; val dark = remember { android.graphics.Paint().apply { isAntiAlias = true; color = 0xFF08080A.toInt() } }
     Canvas(modifier.background(Night)) {
