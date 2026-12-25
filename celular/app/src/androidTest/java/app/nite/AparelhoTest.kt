@@ -21,13 +21,16 @@ class AparelhoTest {
     private fun photo(n: String) { Thread.sleep(700); if (n == "falha") android.util.Log.i("NITE", "NA TELA (${d.currentPackageName}): " + d.findObjects(By.pkg(java.util.regex.Pattern.compile(".*"))).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(900)); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun find(t: String) = d.wait(Until.findObject(By.text(t)), 4000) ?: d.wait(Until.findObject(By.desc(t)), 8000) ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
     private fun tap(t: String) { find(t).click(); Thread.sleep(350) }
-    /** Digita como uma pessoa: toca no campo, espera o teclado, escreve e fecha o teclado. */
+    /** Digita aos poucos, como uma pessoa, conferindo o que entrou no campo. */
     private fun type(l: String, t: String) {
-        (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).click(); Thread.sleep(1200)
-        val at = System.currentTimeMillis(); d.executeShellCommand("input text $t")
-        fun now() = runCatching { d.findObject(By.desc(l))?.text?.length }.getOrNull() ?: 0
-        while (now() != t.length && System.currentTimeMillis() - at < 15_000) Thread.sleep(200)
-        android.util.Log.i("NITE", "digitou $l: ${now()} de ${t.length} em ${System.currentTimeMillis() - at} ms")
+        (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).click(); Thread.sleep(1500)
+        fun size() = d.findObjects(By.clazz("android.widget.EditText")).mapNotNull { runCatching { if (it.isFocused) it.text?.length ?: 0 else null }.getOrNull() }.firstOrNull() ?: -1
+        val log = StringBuilder(); val at = System.currentTimeMillis()
+        t.chunked(4).forEachIndexed { i, part ->
+            d.executeShellCommand("input text $part"); val want = minOf(t.length, (i + 1) * 4); val from = System.currentTimeMillis(); while (size() < want && System.currentTimeMillis() - from < 3000) Thread.sleep(50)
+            log.append(" ${System.currentTimeMillis() - at}ms=${size()}")
+        }
+        android.util.Log.i("NITE", "digitou $l (${t.length}):$log")
         if ("mInputShown=true" in d.executeShellCommand("dumpsys input_method")) { d.pressBack(); Thread.sleep(700) }
     }
     /** A tela inicial do emulador às vezes trava e cobre o app com um aviso. */
