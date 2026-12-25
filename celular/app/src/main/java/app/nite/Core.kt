@@ -130,7 +130,14 @@ class Cache(private val folder: java.io.File, private val vault: Vault) {
     private fun secret(): String = synchronized(LOCK) {
         vault["copia"].ifEmpty { ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }.also { vault["copia"] = it } }
     }
-    private companion object { val LOCK = Any() }
+    private companion object { val LOCK = Any(); val MARK = "NITE-LISTA-1\n".toByteArray() }
+    /** A cópia começa com uma marca: se ela não sai igual, o arquivo está estragado ou é de outra chave. */
+    private fun open(f: java.io.File, name: String): java.io.InputStream? {
+        val s = javax.crypto.CipherInputStream(f.inputStream().buffered(65536), cipher(Cipher.DECRYPT_MODE, name))
+        for (b in MARK) if (s.read() != b.toInt()) { s.close(); return null }
+        return s
+    }
+    private suspend fun healthy(f: java.io.File, name: String) = withContext(Dispatchers.IO) { f.exists() && open(f, name)?.close() != null }
     fun drop(name: String) { java.io.File(folder, name).delete() }
     private fun cipher(mode: Int, name: String): Cipher {
         val k = secret().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
@@ -141,14 +148,15 @@ class Cache(private val folder: java.io.File, private val vault: Vault) {
     fun clear() { folder.deleteRecursively() }
     suspend fun <T> read(name: String, url: String, fresh: Boolean, use: (java.io.InputStream) -> T): T {
         val f = java.io.File(folder, name)
-        if (fresh || !f.exists()) try {
+        val good = healthy(f, name)
+        if (fresh || !good) try {
             Net.open(url) { input ->
                 folder.mkdirs(); val part = java.io.File(folder, "$name.parte")
-                javax.crypto.CipherOutputStream(part.outputStream().buffered(), cipher(Cipher.ENCRYPT_MODE, name)).use { input.copyTo(it, 65536) }
+                javax.crypto.CipherOutputStream(part.outputStream().buffered(), cipher(Cipher.ENCRYPT_MODE, name)).use { it.write(MARK); input.copyTo(it, 65536) }
                 part.renameTo(f)
             }
-        } catch (e: IOException) { if (!f.exists()) throw e } // sem internet, vale a cópia de antes
-        return withContext(Dispatchers.IO) { javax.crypto.CipherInputStream(f.inputStream().buffered(65536), cipher(Cipher.DECRYPT_MODE, name)).use(use) }
+        } catch (e: IOException) { if (!good) throw e } // sem internet, vale a cópia de antes
+        return withContext(Dispatchers.IO) { (open(f, name) ?: throw IOException("cópia estragada")).use(use) }
     }
 }
 
