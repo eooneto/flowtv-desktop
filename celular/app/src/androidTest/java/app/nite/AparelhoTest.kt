@@ -46,7 +46,7 @@ class AparelhoTest {
     }
     private fun <T> ui(b: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(b) }; return r!!.getOrThrow() }
     private fun until(what: String, s: Int = 25, ok: () -> Boolean) { repeat(s * 5) { if (ui(ok)) return; Thread.sleep(200) }; photo("falha"); fail("não aconteceu: $what") }
-    private fun controls(label: String) { repeat(4) { if (d.hasObject(By.desc(label))) return; d.click(d.displayWidth / 2, d.displayHeight / 5); Thread.sleep(500) }; photo("falha"); fail("controles: $label") }
+    private fun controls(label: String) { repeat(4) { if (d.hasObject(By.desc(label))) return; d.click(d.displayWidth / 2, d.displayHeight / 5); if (d.wait(Until.hasObject(By.desc(label)), 3000) == true) return }; photo("falha"); fail("controles: $label") }
 
     @Test fun doGuiaAoVideo() {
         Configurator.getInstance().waitForIdleTimeout = 0
