@@ -31,8 +31,20 @@ jobs:
       - name: Instalar e abrir
         shell: pwsh
         run: |
-          Start-Process -Wait (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter FlowTV.exe | Select-Object -First 1
+          $p = Start-Process -Wait -PassThru (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
+          Write-Host "Instalador terminou com codigo $($p.ExitCode)"
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          do {
+            $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles -Recurse -Filter FlowTV.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $exe) { Start-Sleep 3 }
+          } until ($exe -or $clock.Elapsed.TotalSeconds -gt 60)
+          Write-Host "Procura levou $([int]$clock.Elapsed.TotalSeconds)s"
+          if (-not $exe) {
+            Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName, Length | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+            Get-Process | Where-Object { $_.Path -like '*FlowTV*' } | Format-Table Name, Path | Out-String | Write-Host
+            Get-WinEvent -LogName Application -MaxEvents 15 | Format-List TimeCreated, ProviderName, Message | Out-String | Write-Host
+            throw 'O instalador nao deixou o FlowTV no computador'
+          }
           Write-Host "Instalado em $($exe.FullName), versao $($exe.VersionInfo.ProductVersion)"
           Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222'
           Start-Sleep 12
