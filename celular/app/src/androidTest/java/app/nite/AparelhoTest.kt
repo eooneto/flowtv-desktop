@@ -20,7 +20,9 @@ class AparelhoTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val d = UiDevice.getInstance(ins); private val app = ins.targetContext.applicationContext as NiteApp; private val nite get() = app.state
     private fun photo(n: String) { Thread.sleep(700); if (n == "falha") android.util.Log.i("NITE", "NA TELA (${d.currentPackageName}): " + d.findObjects(By.pkg(java.util.regex.Pattern.compile(".*"))).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(900)); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun find(t: String) = d.wait(Until.findObject(By.text(t)), 4000) ?: d.wait(Until.findObject(By.desc(t)), 8000) ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
-    private fun tap(t: String) { find(t).click(); Thread.sleep(350) }
+    private fun tap(t: String) { repeat(3) { if (runCatching { find(t).click() }.onFailure { if (it is AssertionError) throw it }.isSuccess) { Thread.sleep(350); return } }; fail("não consegui tocar em $t") }
+    /** Os controles do player somem sozinhos: chama de volta e tenta outra vez. */
+    private fun press(t: String) { repeat(5) { controls(t); if (runCatching { d.findObject(By.desc(t)).click() }.isSuccess) { Thread.sleep(500); return } }; photo("falha"); fail("não consegui tocar em $t") }
     /** Digita aos poucos, como uma pessoa, conferindo o que entrou no campo. */
     private fun type(l: String, t: String) {
         (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).click(); Thread.sleep(1500)
@@ -59,17 +61,17 @@ class AparelhoTest {
 
         // Filme: anda, tem som AC3 e aceita legenda da internet
         until("tela deitada") { nite.playing != null }; moving("filme"); clearDialogs(); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
-        tap("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
+        press("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
         until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
         assertEquals("sem aviso de som incompatível", "", nite.toast)
-        controls("Avançar 10 segundos"); tap("Avançar 10 segundos"); controls("Opções"); tap("Opções"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
-        controls("Janela flutuante"); tap("Janela flutuante"); Thread.sleep(2500); photo("11-flutuante")
+        press("Avançar 10 segundos"); press("Opções"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
+        press("Janela flutuante"); Thread.sleep(2500); photo("11-flutuante")
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         ui { nite.playing = null }; Thread.sleep(2000); assertTrue("volta em pé", d.displayHeight > d.displayWidth)
 
         // Canal em HLS, e outro que só existe em TS
         ui { nite.details.clear() }; tap("Ao vivo"); find("Cine Mais"); photo("12-aovivo"); tap("Cine Mais"); moving("canal HLS"); controls("Canais"); photo("13-canal"); assertFalse(d.hasObject(By.text("Tentar de novo")))
-        tap("FHD"); tap("HD"); Thread.sleep(3000); moving("canal TS"); controls("Canais"); photo("14-canal-ts"); assertFalse("cai para TS", d.hasObject(By.text("Tentar de novo")))
+        press("FHD"); tap("HD"); Thread.sleep(3000); moving("canal TS"); controls("Canais"); photo("14-canal-ts"); assertFalse("cai para TS", d.hasObject(By.text("Tentar de novo")))
         d.pressBack(); until("fechar o player") { nite.playing == null }; s.close()
     }
 }

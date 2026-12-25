@@ -187,10 +187,13 @@ fun PlayerScreen(p: Playing) {
         }, Modifier.align(Alignment.Center).then(if (fit == Fit.WHOLE) Modifier.wrapContentSize() else Modifier.fillMaxSize())) { v -> v.resizeMode = fit.mode; if (video.width > 0 && video.height > 0) v.setAspectRatio(video.width * video.pixelWidthHeightRatio / video.height) }
 
         AndroidView({ SubtitleView(it).apply { setApplyEmbeddedStyles(false); setStyle(androidx.media3.ui.CaptionStyleCompat(android.graphics.Color.WHITE, 0, 0, androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null)) } }, Modifier.fillMaxSize()) { it.setCues(embedded); it.setFractionalTextSize(.058f * subSize) }
-        val line = remember(cues, pos / 100, subDelay) { val t = pos - subDelay; cues.filter { t in it.from..it.to }.joinToString("\n") { it.text } }
-        if (line.isNotEmpty()) T(line, ((if (inPip) 9 else 21) * subSize).sp, Modifier.align(Alignment.BottomCenter).padding(horizontal = 60.dp).padding(bottom = if (controls && !locked) 122.dp else 26.dp), weight = 650, align = TextAlign.Center, height = 1.25f, shadow = true)
 
-        if (!inPip) {
+        // Fica por cima da área de gestos, para quem usa leitor de tela também achar a legenda.
+        val subtitle: @Composable () -> Unit = {
+            val line = remember(cues, pos / 100, subDelay) { val t = pos - subDelay; cues.filter { t in it.from..it.to }.joinToString("\n") { it.text } }
+            if (line.isNotEmpty()) T(line, ((if (inPip) 9 else 21) * subSize).sp, Modifier.align(Alignment.BottomCenter).padding(horizontal = 60.dp).padding(bottom = if (controls && !locked) 122.dp else 26.dp), weight = 650, align = TextAlign.Center, height = 1.25f, shadow = true)
+        }
+        if (inPip) subtitle() else {
             // ---------- Gestos ----------
             Box(Modifier.fillMaxSize().semantics { contentDescription = "Vídeo" }.pointerInput(locked) {
                 if (locked) return@pointerInput
@@ -224,6 +227,7 @@ fun PlayerScreen(p: Playing) {
                     onTap = { if (panel != Panel.NONE) panel = Panel.NONE else controls = !controls },
                 )
             })
+            subtitle()
             if (waiting && error.isEmpty()) Loader(Modifier.align(Alignment.Center))
             hint?.let { h -> Row(Modifier.align(if (h.side == 0) Alignment.TopCenter else if (h.side < 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 60.dp, vertical = 28.dp).clip(CircleShape).background(Color(0xB3101014)).border(1.dp, GlassEdge, CircleShape).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(h.icon, 20.dp); if (h.level >= 0) Bar(h.level, Modifier.width(90.dp)); T(h.text, 15.sp, weight = 650) } }
 
