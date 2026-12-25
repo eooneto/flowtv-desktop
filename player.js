@@ -96,7 +96,8 @@ function openSource(item, resume) {
         if (!counted) { counted = true; setTimeout(() => { if (playing() === item && !videoPlayer.paused) saveWH(item); }, 10000); }
     };
     if ((item.type === 'live' || /\.m3u8|\.ts$/.test(item.url)) && window.Hls?.isSupported()) {
-        const h = hls = new Hls({ manifestLoadingTimeOut: 20000, levelLoadingTimeOut: 20000, fragLoadingTimeOut: 30000 });
+        // Sem o worker do hls.js: neste Electron ele às vezes trava o app inteiro ao abrir um canal.
+        const h = hls = new Hls({ enableWorker: false, manifestLoadingTimeOut: 20000, levelLoadingTimeOut: 20000, fragLoadingTimeOut: 30000 });
         h.subtitleDisplay = false;
         h.on(Hls.Events.ERROR, (ev, data) => {
             if (!data.fatal) return;
