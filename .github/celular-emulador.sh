@@ -3,6 +3,7 @@ set -u
 A=celular/app/build/outputs/apk; mkdir -p fotos
 adb install -r -g $A/debug/app-debug.apk && adb install -r -g $A/androidTest/debug/app-debug-androidTest.apk
 adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am instrument -w app.nite.test/androidx.test.runner.AndroidJUnitRunner | tee fotos/teste.txt
 adb pull /sdcard/Android/data/app.nite/files/. fotos/ || true

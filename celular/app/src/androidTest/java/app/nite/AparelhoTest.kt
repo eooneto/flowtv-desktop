@@ -34,7 +34,7 @@ class AparelhoTest {
         if ("mInputShown=true" in d.executeShellCommand("dumpsys input_method")) { d.pressBack(); Thread.sleep(700) }
     }
     /** A tela inicial do emulador às vezes trava e cobre o app com um aviso. */
-    private fun clearDialogs() { listOf("Close app", "Wait", "OK").forEach { d.findObject(By.pkg("android").text(it))?.click() }; Thread.sleep(500) }
+    private fun clearDialogs() { listOf("Close app", "Wait", "OK", "Got it", "GOT IT").forEach { d.findObject(By.pkg("android").text(it))?.click() }; Thread.sleep(500) }
     /** Compara dois instantes da faixa central: o vídeo aparece (tem cores) e anda (muda). */
     private fun moving(what: String) {
         fun grab() = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false).let { b -> IntArray(40 * 12) { i -> b.getPixel(b.width * (30 + i % 40) / 100, b.height * (22 + i / 40) / 100) } }
@@ -58,7 +58,7 @@ class AparelhoTest {
         tap("Filmes"); find("Ficção científica"); photo("6-filmes"); tap("Interestelar"); find("Ver trailer"); photo("7-ficha"); tap("Assistir")
 
         // Filme: anda, tem som AC3 e aceita legenda da internet
-        until("tela deitada") { nite.playing != null }; moving("filme"); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
+        until("tela deitada") { nite.playing != null }; moving("filme"); clearDialogs(); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
         tap("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
         until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
         assertEquals("sem aviso de som incompatível", "", nite.toast)
