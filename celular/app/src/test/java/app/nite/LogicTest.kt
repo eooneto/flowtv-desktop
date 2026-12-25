@@ -70,6 +70,11 @@ http://s.com/series/u/p/3.mkv
         server.close(); assertEquals(1, loadM3u(url, cache, false).movies.size); assertEquals("sem internet, vale a cópia", 1, loadM3u(url, cache, true).movies.size)
         val saved = Item(Kind.MOVIE, "1", "a", url = "http://s.com/movie/u/senha/1.mp4").json().toString(); assertFalse(saved.contains("senha"))
     }
+    @Test fun listaGiganteERepetida() {
+        val text = buildString { append("#EXTM3U\n"); repeat(80_000) { i -> val n = i % 60_000; append("#EXTINF:-1 tvg-logo=\"http://x/$n.png\" group-title=\"Cat ${n % 90}\",Título Número $n (20${10 + n % 15})\nhttp://s.com/movie/u/p/$n.mp4\n") } }
+        val t = System.nanoTime(); val c = parseM3u(text.reader().buffered()); val read = (System.nanoTime() - t) / 1_000_000
+        assertEquals(60_000, c.movies.size); val t2 = System.nanoTime(); assertNotNull(c.find(Kind.MOVIE, "titulo numero 59999")); println("GIGANTE leitura $read ms, indice ${(System.nanoTime() - t2) / 1_000_000} ms"); assertTrue(read < 15_000)
+    }
     @Test fun openSubtitles() = runBlocking {
         val fake = FakeServer(); val server = MockWebServer().apply { dispatcher = fake; start() }; val ctx = RuntimeEnvironment.getApplication()
         val s = Subs(Vault(ctx), File(ctx.cacheDir, "l"), server.url("/subs").toString())

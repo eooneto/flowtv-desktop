@@ -50,7 +50,8 @@ class Xtream(private val a: Account, private val cache: Cache? = null) {
         val cats = listOf("get_vod_categories", "get_series_categories", "get_live_categories").map { action ->
             async { rows(fresh, action) { f -> f["category_id"]?.let { Category(it, f["category_name"].orEmpty()) } } }
         }
-        val c = Catalog(vod.await(), ser.await(), group(live.await()), cats[0].await(), cats[1].await(), cats[2].await())
+        // Provedores repetem títulos e categorias; item repetido derruba as fileiras.
+        val c = Catalog(vod.await().distinctBy { it.id }, ser.await().distinctBy { it.id }, group(live.await().distinctBy { it.id }), cats[0].await().distinctBy { it.id }, cats[1].await().distinctBy { it.id }, cats[2].await().distinctBy { it.id })
         if (c.empty) throw ListError("Entrei na conta, mas a lista veio vazia.")
         c
     }
@@ -79,7 +80,7 @@ class Xtream(private val a: Account, private val cache: Cache? = null) {
                     "",
                     info?.str("movie_image").orEmpty(), info?.str("plot").orEmpty(), info?.optInt("duration_secs") ?: 0, e.str("container_extension"))
             }
-        }.sortedWith(compareBy({ it.season }, { it.num }))
+        }.distinctBy { it.id }.sortedWith(compareBy({ it.season }, { it.num }))
     }
     suspend fun info(item: Item): JSONObject = (if (item.kind == Kind.SERIES) obj("&action=get_series_info&series_id=${item.id}") else obj("&action=get_vod_info&vod_id=${item.id}")).optJSONObject("info") ?: JSONObject()
 
@@ -170,8 +171,8 @@ fun parseM3u(lines: BufferedReader): Catalog {
         }
     }
     if (!seen) throw ListError("Este link não trouxe uma lista M3U.")
-    eps.values.forEach { l -> l.sortWith(compareBy({ it.season }, { it.num })) }
-    return Catalog(movies, series.values.toList(), group(live), cats.getValue(Kind.MOVIE).values.toList(), cats.getValue(Kind.SERIES).values.toList(), cats.getValue(Kind.LIVE).values.toList(), eps)
+    val sorted = eps.mapValues { (_, l) -> l.distinctBy { it.id }.sortedWith(compareBy({ it.season }, { it.num })) }
+    return Catalog(movies.distinctBy { it.id }, series.values.toList(), group(live.distinctBy { it.id }), cats.getValue(Kind.MOVIE).values.toList(), cats.getValue(Kind.SERIES).values.toList(), cats.getValue(Kind.LIVE).values.toList(), sorted)
 }
 suspend fun loadM3u(url: String, cache: Cache? = null, fresh: Boolean = true): Catalog = try {
     if (cache != null) cache.read("lista", url, fresh) { parseM3u(it.bufferedReader()) } else Net.open(url) { parseM3u(it.bufferedReader()) }
