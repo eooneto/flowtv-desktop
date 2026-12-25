@@ -62,6 +62,8 @@ class AparelhoTest {
         // Filme: anda, tem som AC3 e aceita legenda da internet
         until("tela deitada") { nite.playing != null }; moving("filme"); clearDialogs(); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
         press("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
+        // Abrir o seletor de arquivos e desistir: volta ao vídeo, sem virar janela flutuante
+        press("Legendas"); tap("Abrir arquivo de legenda"); Thread.sleep(4000); assertNotEquals("seletor aberto", app.packageName, d.currentPackageName); d.pressBack(); assertTrue("voltou ao vídeo", d.wait(Until.hasObject(By.pkg(app.packageName).desc("Fechar")), 10_000) == true); tap("Fechar"); moving("filme depois do seletor")
         until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
         assertEquals("sem aviso de som incompatível", "", nite.toast)
         press("Avançar 10 segundos"); press("Opções"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")

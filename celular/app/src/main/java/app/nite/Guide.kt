@@ -113,7 +113,7 @@ fun GuideScreen(startAt: Int = 0) {
                     when (at) {
                         0 -> { Image(painterResource(R.drawable.logo), "Nite", Modifier.fillMaxWidth(.82f).aspectRatio(1860 / 422f)); T("A sua lista, com cara de cinema.", 18.sp, Modifier.padding(top = 18.dp)) }
                         1 -> KeyStep("Capas e sinopses", "Elas vêm do TMDB, um site grátis. Você só precisa de uma chave sua.", "Crie sua conta grátis", "https://www.themoviedb.org/signup", "Peça uma chave de API, para uso pessoal", "https://www.themoviedb.org/settings/api", tmdb, { tmdb = it }, "Chave do TMDB", error, false, ::next)
-                        2 -> KeyStep("Legendas", "Para buscar legendas de filmes e séries. Se não usa, pode pular.", "Crie sua conta no OpenSubtitles", "https://www.opensubtitles.com/pt-BR/users/sign_up", "Crie uma chave em API Consumers", "https://www.opensubtitles.com/pt-BR/consumers", subs, { subs = it }, "Chave do OpenSubtitles", error, true, ::next)
+                        2 -> KeyStep("Legendas", "Para buscar legendas de filmes e séries. Se pular, ainda dá para abrir um arquivo de legenda seu.", "Crie sua conta no OpenSubtitles", "https://www.opensubtitles.com/pt-BR/users/sign_up", "Crie uma chave em API Consumers", "https://www.opensubtitles.com/pt-BR/consumers", subs, { subs = it }, "Chave do OpenSubtitles", error, true, ::next)
                         else -> {
                             Head("Sua lista", "Use os dados que o seu provedor mandou.")
                             Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp)).padding(18.dp), Arrangement.spacedBy(12.dp)) {

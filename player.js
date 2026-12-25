@@ -121,7 +121,7 @@ function closeStream() {
     playerModal.classList.add('hidden'); playerModal.classList.remove('preview');
 }
 function stopStream() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (fullForVideo) setFull(false);
     if (isLive() && lastVisitedPage.navId === 'nav-live') { clearInterval(saveProgressInterval); setSleep(0); closePanel(); backToLive(); return; }
     closeStream();
     // Filmes, Séries e busca continuam onde estavam; o início atualiza "Continuar assistindo".
@@ -298,7 +298,20 @@ function handleSeek(dir) {
 }
 function togglePlay() { if (videoPlayer.paused) videoPlayer.play().catch(() => {}); else videoPlayer.pause(); }
 function setVolume(v) { videoPlayer.volume = Math.max(0, Math.min(1, v)); videoPlayer.muted = false; handlePlayerMouseMove(); }
-function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else playerModal.requestFullscreen().catch(() => {}); }
+// A tela cheia é da janela toda. Se foi ligada só para o vídeo, sai junto com ele.
+let isFull = false, fullForVideo = false;
+function setFull(on) { fullForVideo = false; window.electronAPI?.setFullscreen(on); }
+function toggleFullscreen() { const on = !isFull; setFull(on); fullForVideo = on; }
+function setupFullscreen() {
+    const paint = on => {
+        isFull = on; if (!on) fullForVideo = false;
+        $('fullscreen-btn').innerHTML = ico(on ? 'small' : 'full'); $('fullscreen-btn').setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Tela cheia');
+        document.querySelectorAll('.screen-btn').forEach(b => { b.innerHTML = ico(on ? 'small' : 'full'); b.title = on ? 'Sair da tela cheia (F11)' : 'Tela cheia (F11)'; b.setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Tela cheia'); });
+    };
+    document.querySelectorAll('.screen-btn').forEach(b => { b.onclick = () => setFull(!isFull); });
+    addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setFull(!isFull); } }, true);
+    paint(false); window.electronAPI?.onFullscreen(paint); window.electronAPI?.isFullscreen().then(paint);
+}
 function handlePlayerMouseMove() {
     playerModal.classList.add('show-controls');
     clearTimeout(controlsTimeout);
@@ -340,7 +353,7 @@ function setupPlayer() {
     $('progress-slider').oninput = e => { if (Number.isFinite(videoPlayer.duration)) videoPlayer.currentTime = e.target.value / 1000 * videoPlayer.duration; };
     playerModal.addEventListener('mousemove', handlePlayerMouseMove);
     videoPlayer.onclick = () => panelOpen() ? closePanel() : togglePlay();
-    document.addEventListener('fullscreenchange', () => { $('fullscreen-btn').innerHTML = ico(document.fullscreenElement ? 'small' : 'full'); });
+    setupFullscreen();
     videoPlayer.addEventListener('volumechange', () => { const off = videoPlayer.muted || !videoPlayer.volume; $('volume-btn').innerHTML = ico(off ? 'mute' : 'vol'); $('volume-slider').value = off ? 0 : videoPlayer.volume; });
     videoPlayer.addEventListener('timeupdate', () => {
         const { currentTime: t, duration: d } = videoPlayer;

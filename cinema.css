@@ -258,6 +258,9 @@
 .outer { position: relative; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 24px; }
 #login-screen { position: relative; height: 100vh; overflow: hidden; display: flex; flex-direction: column; --pad: clamp(28px,7vw,130px); }
 #flow-bg { position: absolute; inset: 0; width: 100%; height: 100%; background: linear-gradient(120deg,#08080a 30%,#26262c); }
+.screen-btn { position: absolute; top: 24px; right: 24px; z-index: 2; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; }
+#login-screen .screen-btn { right: 84px; }
+#top-bar .screen-btn { right: calc(var(--pad) + 68px); width: 56px; }
 #setup-sound { position: absolute; top: 24px; right: 24px; z-index: 2; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; }
 #setup-stage { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: grid; padding: 28px var(--pad) 0; }
 .setup-step { align-self: center; display: grid; grid-template-columns: 1fr minmax(380px,520px); align-items: center; gap: clamp(28px,6vw,110px); }

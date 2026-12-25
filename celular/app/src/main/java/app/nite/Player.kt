@@ -107,6 +107,19 @@ fun PlayerScreen(p: Playing) {
     val inPip = (activity as? MainActivity)?.inPip == true; val subKey = "legenda:${p.episode?.let { "ep:${it.id}" } ?: p.item.key}"
     val next = p.episode?.let { e -> p.episodes.getOrNull(p.episodes.indexOfFirst { it.id == e.id } + 1) }
 
+    // Abrir um arquivo de legenda do celular: o vídeo espera e volta sozinho, sem virar janela flutuante.
+    var picking by remember { mutableStateOf(false) }; var fileSaid by remember(p.episode?.id) { mutableStateOf("") }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        picking = false; player.play()
+        if (uri != null) scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            fileSaid = try {
+                val (id, c) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nite.subs.import(context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }) }
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                subId = id; cues = c; subDelay = 0; nite.store.prefs.edit().putLong(subKey, id).apply(); ""
+            } catch (e: SubsError) { e.message!! } catch (e: java.io.IOException) { "Não consegui ler este arquivo." }
+        }
+    }
+
     fun save() { if (dur > 0) nite.savePosition(now, player.currentPosition, dur) }
     fun close() { save(); nite.sound.play("voltar"); nite.playing = null }
     fun step(by: Int) {
@@ -161,7 +174,7 @@ fun PlayerScreen(p: Playing) {
     LaunchedEffect(sleepAt) { if (sleepAt > 0) { delay(maxOf(0, sleepAt - System.currentTimeMillis())); player.pause(); sleepAt = 0; controls = true } }
     LaunchedEffect(controls, touch, playing, panel) { if (controls && playing && panel == Panel.NONE) { delay(4200); controls = false } }
     LaunchedEffect(hint) { if (hint != null) { delay(750); hint = null } }
-    LaunchedEffect(subKey) { subDelay = 0; cues = emptyList(); subId = nite.store.prefs.getLong(subKey, 0); if (subId > 0) cues = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nite.subs.saved(subId) }.orEmpty().also { if (it.isEmpty()) subId = 0 } }
+    LaunchedEffect(subKey) { subDelay = 0; cues = emptyList(); subId = nite.store.prefs.getLong(subKey, 0); if (subId != 0L) cues = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nite.subs.saved(subId) }.orEmpty().also { if (it.isEmpty()) subId = 0 } }
 
     // ---------- Tela do celular ----------
     val owner = LocalLifecycleOwner.current
@@ -170,7 +183,7 @@ fun PlayerScreen(p: Playing) {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; bars?.hide(WindowInsetsCompat.Type.systemBars())
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        main?.onLeave = { if (player.isPlaying) pip(main, video) }
+        main?.onLeave = { if (player.isPlaying && !picking) pip(main, video) }
         val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) { save(); player.pause() } else if (e == Lifecycle.Event.ON_START && now.channel != null && player.playbackState != Player.STATE_IDLE) { player.seekToDefaultPosition(); player.play() } }
         owner.lifecycle.addObserver(watch)
         onDispose {
@@ -293,8 +306,9 @@ fun PlayerScreen(p: Playing) {
                                 Choice("Sem legenda", !any && subId == 0L) { choose(C.TRACK_TYPE_TEXT, null, 0); drop() }
                                 inside.forEach { (g, i, n) -> Choice(n, g.isTrackSelected(i), "Do próprio vídeo") { drop(); choose(C.TRACK_TYPE_TEXT, g, i) } }
                                 OnlineSubs(p, subId) { id, c -> choose(C.TRACK_TYPE_TEXT, null, 0); subId = id; cues = c; nite.store.prefs.edit().putLong(subKey, id).apply() }
+                                if (!live) Choice(if (subId < 0) "Trocar o arquivo de legenda" else "Abrir arquivo de legenda", subId < 0, fileSaid.ifEmpty { ".srt, .vtt ou .zip do seu celular" }) { picking = true; runCatching { picker.launch(arrayOf("*/*")) }.onFailure { picking = false; fileSaid = "Este celular não tem um app de arquivos." } }
                                 Adjust("Tamanho", "${(subSize * 100).toInt()}%") { subSize = (subSize + it * .1f).coerceIn(.6f, 2f); nite.store.prefs.edit().putFloat("tamanho", subSize).apply() }
-                                if (subId > 0) Adjust("Sincronia", if (subDelay == 0L) "no tempo" else String.format(Locale("pt", "BR"), "%+.1f s", subDelay / 1000f)) { subDelay += it * 500 }
+                                if (subId != 0L) Adjust("Sincronia", if (subDelay == 0L) "no tempo" else String.format(Locale("pt", "BR"), "%+.1f s", subDelay / 1000f)) { subDelay += it * 500 }
                             }
                             else -> {
                                 Choice("Áudio", sub = trackList(tracks, C.TRACK_TYPE_AUDIO).firstOrNull { it.first.isTrackSelected(it.second) }?.third.orEmpty(), icon = "vol") { panel = Panel.AUDIO }

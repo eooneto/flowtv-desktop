@@ -132,6 +132,14 @@ class Subs(private val vault: Vault, private val folder: File, var base: String 
     }
     private fun auto(o: JSONObject) = o.optBoolean("ai_translated") || o.optBoolean("machine_translated")
 
+    /** Guarda um arquivo da própria pessoa (.srt, .vtt ou .zip). O número negativo separa dos baixados. */
+    fun import(raw: ByteArray): Pair<Long, List<Cue>> {
+        val bytes = if (raw.size > 2 && raw[0] == 'P'.code.toByte() && raw[1] == 'K'.code.toByte()) java.util.zip.ZipInputStream(raw.inputStream()).use { z -> generateSequence { z.nextEntry }.firstOrNull { it.name.matches(Regex("(?i)(?!__MACOSX).*\\.(srt|vtt)")) }?.let { z.readBytes() } } ?: ByteArray(0) else raw
+        val text = decode(bytes); val cues = parseSrt(text)
+        if (cues.isEmpty()) throw SubsError("Este arquivo não parece uma legenda. Use .srt, .vtt ou .zip.")
+        val id = -1 - (java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)).long and Long.MAX_VALUE).coerceAtMost(Long.MAX_VALUE - 1)
+        folder.mkdirs(); File(folder, "$id.srt").writeText(text); return id to cues
+    }
     fun saved(id: Long): List<Cue>? = File(folder, "$id.srt").takeIf { it.exists() }?.let { parseSrt(it.readText()) }
     suspend fun download(id: Long): List<Cue> = withContext(Dispatchers.IO) {
         saved(id)?.let { return@withContext it }
@@ -146,10 +154,15 @@ class Subs(private val vault: Vault, private val folder: File, var base: String 
     }
     companion object { private val ORDER = listOf("pt-br", "pt-pt", "en") }
 }
-private val SRT_TIME = Regex("""(\d+):(\d\d):(\d\d)[,.](\d{1,3})\s*-->\s*(\d+):(\d\d):(\d\d)[,.](\d{1,3})""")
+/** Muita legenda brasileira antiga não é UTF-8; sem isto os acentos viram símbolos. */
+fun decode(b: ByteArray): String = when {
+    b.size > 1 && b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte() -> String(b, Charsets.UTF_16LE); b.size > 1 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte() -> String(b, Charsets.UTF_16BE)
+    else -> runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString() }.getOrElse { String(b, charset("windows-1252")) }
+}
+private val SRT_TIME = Regex("""(?:(\d+):)?(\d+):(\d\d)[,.](\d{1,3})\s*-->\s*(?:(\d+):)?(\d+):(\d\d)[,.](\d{1,3})""")
 fun parseSrt(text: String): List<Cue> = text.replace("\uFEFF", "").replace("\r", "").split(Regex("\n\\s*\n")).mapNotNull { block ->
     val lines = block.trim().lines(); val at = lines.indexOfFirst { SRT_TIME.containsMatchIn(it) }; if (at < 0) return@mapNotNull null
-    val g = SRT_TIME.find(lines[at])!!.groupValues; fun ms(i: Int) = g[i].toLong() * 3600000 + g[i + 1].toLong() * 60000 + g[i + 2].toLong() * 1000 + g[i + 3].padEnd(3, '0').toLong()
+    val g = SRT_TIME.find(lines[at])!!.groupValues; fun ms(i: Int) = (g[i].toLongOrNull() ?: 0L) * 3600000 + g[i + 1].toLong() * 60000 + g[i + 2].toLong() * 1000 + g[i + 3].padEnd(3, '0').toLong()
     val body = lines.drop(at + 1).joinToString("\n").replace(Regex("<[^>]*>|\\{\\\\[^}]*\\}"), "").trim()
     if (body.isEmpty()) null else Cue(ms(1), ms(5), body)
 }.sortedBy { it.from }

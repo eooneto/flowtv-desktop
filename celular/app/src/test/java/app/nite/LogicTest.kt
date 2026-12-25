@@ -51,6 +51,13 @@ http://s.com/series/u/p/3.mkv
         val c = parseSrt("\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Oi</i>\r\ntudo bem?\r\n\r\n2\r\n01:00:00.5 --> 01:00:02,000\r\nFim\r\n")
         assertEquals(listOf(Cue(1500, 3000, "Oi\ntudo bem?"), Cue(3600500, 3602000, "Fim")), c)
     }
+    @Test fun arquivoDeLegenda() {
+        val ctx = RuntimeEnvironment.getApplication(); val s = Subs(Vault(ctx), File(ctx.cacheDir, "arq")); val srt = "1\n00:00:01,000 --> 00:00:02,000\nCoração, não!\n"; val want = listOf(Cue(1000, 2000, "Coração, não!"))
+        listOf(srt.toByteArray(), srt.toByteArray(charset("windows-1252")), "\uFEFF$srt".toByteArray(Charsets.UTF_16LE), "WEBVTT\n\n00:01.000 --> 00:02.000\nCoração, não!\n".toByteArray(),
+            java.io.ByteArrayOutputStream().also { o -> java.util.zip.ZipOutputStream(o).use { z -> z.putNextEntry(java.util.zip.ZipEntry("leia.txt")); z.write(1); z.putNextEntry(java.util.zip.ZipEntry("Filme.SRT")); z.write(srt.toByteArray()) } }.toByteArray()
+        ).forEach { val (id, c) = s.import(it); assertTrue(id < 0); assertEquals(want, c); assertEquals(want, s.saved(id)) }
+        assertThrows(SubsError::class.java) { s.import(byteArrayOf(1, 2, 3)) }
+    }
     @Test fun categorias() { assertTrue(kidsCategory(Category("", "Animação"))); assertFalse(kidsCategory(Category("", "Desenho +18"))); assertTrue(adultCategory(Category("", "ADULTOS"))) }
     @Test fun canalAoVivoTentaTs() { assertEquals("http://a/live/u/p/1.ts", attempts("http://a/live/u/p/1.m3u8", true)[1].first); assertEquals(1, attempts("http://a/1.mp4", false).size) }
 

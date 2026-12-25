@@ -243,6 +243,7 @@
     <!-- PRIMEIRA ABERTURA E ENTRADA -->
     <div id="login-screen" class="hidden">
         <canvas id="flow-bg" aria-hidden="true"></canvas>
+        <button class="screen-btn glass focusable" data-sound="off"></button>
         <button id="setup-sound" class="glass focusable" data-sound="off"></button>
         <div id="setup-stage">
             <section class="setup-step hello hidden" data-step="ola">
@@ -262,7 +263,7 @@
                 </form>
             </section>
             <section class="setup-step hidden" data-step="legendas">
-                <div class="setup-text"><h2>Legendas</h2><p>Para buscar legendas de filmes e séries. Se não usa, pode pular.</p></div>
+                <div class="setup-text"><h2>Legendas</h2><p>Para buscar legendas de filmes e séries. Se pular, ainda dá para abrir um arquivo de legenda seu.</p></div>
                 <form class="setup-card glass key-form">
                     <ol>
                         <li><span>Crie sua conta no OpenSubtitles</span><a class="focusable" href="https://www.opensubtitles.com/pt-BR/users/sign_up" target="_blank">Criar conta</a></li>
@@ -307,6 +308,7 @@
         <h1 id="profile-title">Quem está assistindo?</h1>
         <div id="profiles-container"></div>
         <button id="edit-profiles" class="btn-glass pill focusable">Editar perfis</button>
+        <button class="screen-btn glass focusable"></button>
     </div>
 
     <!-- MAIN APP -->
@@ -321,6 +323,7 @@
                 <button id="search-toggle" class="focusable" aria-label="Buscar"></button>
                 <input type="text" id="search-bar" placeholder="Filmes, séries e canais" aria-label="Buscar">
             </nav>
+            <button class="screen-btn glass focusable"></button>
             <button id="profile-btn" class="glass focusable" aria-label="Perfil e configurações"></button>
             <div id="profile-menu" class="glass-strong hidden">
                 <span id="current-profile-name"></span>

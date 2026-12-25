@@ -2,15 +2,15 @@
 let netSub = null, subsView = null, subsNote = '';
 const SUB_LANGS = { 'pt-br': 'Português (Brasil)', 'pt-pt': 'Português (Portugal)', en: 'Inglês' };
 const SUB_ERRORS = {
-    'sem-chave': 'Falta configurar a chave do OpenSubtitles.', chave: 'O OpenSubtitles não aceitou a chave.', login: 'Usuário ou senha do OpenSubtitles não conferem.',
+    arquivo: 'Este arquivo não parece uma legenda. Use .srt, .vtt ou .zip.', 'sem-chave': 'Falta configurar a chave do OpenSubtitles.', chave: 'O OpenSubtitles não aceitou a chave.', login: 'Usuário ou senha do OpenSubtitles não conferem.',
     limite: 'Os downloads de hoje acabaram.', espera: 'Muitos pedidos seguidos. Espere alguns segundos.', 'sem-conexao': 'Não consegui falar com o OpenSubtitles.', servico: 'O OpenSubtitles não respondeu direito. Tente de novo.'
 };
 const subsError = r => (SUB_ERRORS[r.code] || SUB_ERRORS.servico) + (r.code === 'limite' && r.info ? ` Volta em ${r.info.replace('hours', 'horas').replace('hour', 'hora').replace('minutes', 'minutos').replace(' and ', ' e ')}.` : '');
 
 function parseSrt(text) {
-    const sec = t => { const [h, m, s] = t.replace(',', '.').split(':'); return h * 3600 + m * 60 + +s; };
+    const sec = t => t.replace(',', '.').split(':').reduce((all, n) => all * 60 + +n, 0);
     return text.replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n\s*\n/).map(block => {
-        const m = /(\d+:\d\d:\d\d[,.]\d+)\s*-->\s*(\d+:\d\d:\d\d[,.]\d+)[^\n]*\n([\s\S]+)/.exec(block);
+        const m = /((?:\d+:)?\d+:\d\d[,.]\d+)\s*-->\s*((?:\d+:)?\d+:\d\d[,.]\d+)[^\n]*\n([\s\S]+)/.exec(block);
         return m && { start: sec(m[1]), end: sec(m[2]), text: m[3].replace(/<[^>]*>|\{\\[^}]*\}/g, '').trim() };
     }).filter(c => c?.text);
 }
@@ -45,6 +45,13 @@ async function useSub(item, sub, cacheOnly = false) {
     drawCaption(); renderPanel();
 }
 
+async function openSubFile() {
+    const item = playing(), r = await electronAPI.subs.open();
+    if (playing() !== item || (r.ok && !r.data.fileId)) return;
+    if (r.ok) return useSub(item, { fileId: r.data.fileId, label: r.data.name });
+    subsNote = subsError(r); renderPanel();
+}
+
 // ---------- Busca ----------
 async function tmdbIdOf(item) {
     const base = item.series || item;
@@ -73,7 +80,7 @@ function subtitleGroups(item) {
     if (subsView) {
         const back = { button: 'Voltar', go: () => { subsView = null; subsNote = ''; } };
         if (subsView.loading) return [{ text: 'Buscando legendas…' }, back];
-        if (subsView.setup) return [{ text: subsView.error || 'Para buscar legendas, use uma chave grátis do OpenSubtitles.' }, { button: 'Configurar', go: () => { subsView = null; openConfig(); } }, back];
+        if (subsView.setup) return [{ text: subsView.error || 'Para buscar legendas, use uma chave grátis do OpenSubtitles. Sem chave, dá para abrir um arquivo baixado de qualquer site.' }, { button: 'Abrir arquivo de legenda', go: () => { subsView = null; openSubFile(); } }, { button: 'Configurar', go: () => { subsView = null; openConfig(); } }, back];
         if (!subsView.list.length) return [{ text: subsView.error || 'Não encontrei legenda para este título.' }, { button: 'Tentar de novo', go: searchSubs }, back];
         const label = s => SUB_LANGS[s.lang] + (s.auto ? ' (automática)' : '');
         return [...note, back, { title: item.type === 'episode' ? `Para ${episodeTag(item)}` : 'Para este filme', opts: subsView.list.map(s => [label(s), netSub?.fileId === s.fileId, () => useSub(item, { fileId: s.fileId, label: label(s) }), s.release]) }];
@@ -91,13 +98,12 @@ function subtitleGroups(item) {
         groups.push({ title: 'Tamanho', line: true, opts: [['Pequena', .8], ['Média', 1], ['Grande', 1.35]].map(([n, v]) => [n, captionSize === v, () => { captionSize = v; $('player-caption').style.setProperty('--cap', v); }]) },
             { title: 'Atraso', line: true, opts: [['−0,5 s', false, delay(captionDelay - .5)], [shown, true, delay(0)], ['+0,5 s', false, delay(captionDelay + .5)]] });
     }
-    if (canSearch) groups.push({ button: 'Buscar legendas na internet', go: searchSubs });
+    if (canSearch) groups.push({ button: 'Buscar legendas na internet', go: searchSubs }, { button: 'Abrir arquivo de legenda', go: openSubFile });
     return [...groups, ...note];
 }
 
 // ---------- Configuração da conta ----------
 async function openConfig() {
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     $('subs-message').textContent = $('tmdb-message').textContent = ''; $('tmdb-key').placeholder = TMDB_API_KEY ? 'Chave salva' : 'Chave do TMDB'; $('subs-key').value = $('subs-pass').value = '';
     configModal.classList.remove('hidden');
     if (!window.electronAPI?.subs) return;

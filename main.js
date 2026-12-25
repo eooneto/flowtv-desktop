@@ -42,8 +42,9 @@ ipcMain.handle('fetch-list', async (e, url) => {
 let mainWindow;
 
 ipcMain.on('set-fullscreen', (e, val) => {
-    if (mainWindow) mainWindow.setFullScreen(val);
+    if (mainWindow) mainWindow.setFullScreen(!!val);
 });
+ipcMain.handle('is-fullscreen', () => !!mainWindow?.isFullScreen());
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -64,6 +65,9 @@ function createWindow() {
     if (/^https:\/\/www\.(themoviedb\.org|opensubtitles\.com)(\/|$)/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+
+  // Tela cheia da janela inteira: vale do guia ao filme.
+  for (const [name, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) mainWindow.on(name, () => mainWindow.webContents.send('fullscreen-changed', on));
 
   // Remove o menu superior padrão do aplicativo
   mainWindow.setMenu(null);

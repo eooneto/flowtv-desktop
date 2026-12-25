@@ -1,5 +1,7 @@
 // Legendas do OpenSubtitles (processo principal). A chave nunca vai para a página.
-const { app, ipcMain, net, safeStorage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, net, safeStorage } = require('electron');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const path = require('path');
 const fs = require('fs');
 
@@ -61,7 +63,40 @@ async function search({ tmdbId, title, season, episode }) {
     const byId = tmdbId ? await run({ [episode ? 'parent_tmdb_id' : 'tmdb_id']: tmdbId }) : [];
     return byId.length || !title ? byId : run({ query: title.toLowerCase(), type: episode ? 'episode' : 'movie' });
 }
+// ---------- Arquivo da própria pessoa: .srt, .vtt ou o .zip que os sites entregam ----------
+function unzip(buf) {
+    const end = buf.lastIndexOf(Buffer.from('PK\x05\x06', 'latin1')); if (end < 0) return null;
+    let at = buf.readUInt32LE(end + 16);
+    for (let n = buf.readUInt16LE(end + 10); n > 0; n--) {
+        const method = buf.readUInt16LE(at + 10), size = buf.readUInt32LE(at + 20), nameSize = buf.readUInt16LE(at + 28), start = buf.readUInt32LE(at + 42);
+        const name = buf.toString('utf8', at + 46, at + 46 + nameSize);
+        if (/\.(srt|vtt)$/i.test(name) && !name.startsWith('__MACOSX')) {
+            const from = start + 30 + buf.readUInt16LE(start + 26) + buf.readUInt16LE(start + 28), data = buf.subarray(from, from + size);
+            return method === 8 ? zlib.inflateRawSync(data, { maxOutputLength: 20e6 }) : data;
+        }
+        at += 46 + nameSize + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+    }
+    return null;
+}
+// Muita legenda brasileira antiga não é UTF-8; sem isto os acentos viram símbolos.
+function decode(buf) {
+    if (buf[0] === 0xFF && buf[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+    if (buf[0] === 0xFE && buf[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+async function openFile() {
+    const win = BrowserWindow.getAllWindows()[0];
+    const pick = await dialog.showOpenDialog(win, { title: 'Escolha a legenda', properties: ['openFile'], filters: [{ name: 'Legendas', extensions: ['srt', 'vtt', 'zip'] }] });
+    if (pick.canceled || !pick.filePaths[0]) return {};
+    let text = '';
+    try { if (fs.statSync(pick.filePaths[0]).size < 20e6) { const raw = fs.readFileSync(pick.filePaths[0]); const buf = raw.toString('latin1', 0, 2) === 'PK' ? unzip(raw) : raw; if (buf) text = decode(buf); } } catch (e) {}
+    if (!/-->/.test(text)) throw new SubsError('arquivo');
+    const fileId = 'a' + crypto.createHash('sha256').update(text).digest('hex').slice(0, 24);
+    fs.mkdirSync(cacheDir(), { recursive: true }); fs.writeFileSync(path.join(cacheDir(), `${fileId}.srt`), text);
+    return { fileId, name: path.basename(pick.filePaths[0]) };
+}
 async function download({ fileId, cacheOnly }) {
+    if (/^a[0-9a-f]{24}$/.test(fileId)) { const own = path.join(cacheDir(), `${fileId}.srt`); return { text: fs.existsSync(own) ? fs.readFileSync(own, 'utf8') : '' }; }
     const id = Number(fileId);
     if (!Number.isSafeInteger(id) || id <= 0) throw new SubsError('servico');
     const file = path.join(cacheDir(), `${id}.srt`);
@@ -95,7 +130,7 @@ async function save({ key, user, pass }) {
 const status = () => { const a = readAccount(); return { hasKey: !!a.key, user: a.user || '' }; };
 
 module.exports = () => {
-    for (const [name, fn] of Object.entries({ status, save, search, download })) {
+    for (const [name, fn] of Object.entries({ status, save, search, download, open: openFile })) {
         ipcMain.handle(`subs-${name}`, async (e, arg) => {
             try { return { ok: true, data: await fn(arg || {}) }; } catch (err) { return { ok: false, code: err.code || 'servico', info: err.info }; }
         });
