@@ -116,7 +116,7 @@ autoUpdater.on('update-downloaded', () => {
     type: 'info',
     buttons: ['Reiniciar Agora', 'Mais Tarde'],
     title: 'Atualização do Aplicativo',
-    message: 'Uma nova versão do FlowTV foi baixada.',
+    message: 'Uma nova versão do Nite foi baixada.',
     detail: 'Reinicie o aplicativo para aplicar as atualizações.'
   };
 

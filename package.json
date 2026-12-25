@@ -25,8 +25,8 @@
   },
   "build": {
     "appId": "com.biosrepair.flowtv",
-    "productName": "FlowTV",
-    "artifactName": "FlowTV-Setup-${version}.${ext}",
+    "productName": "Nite",
+    "artifactName": "Nite-Setup-${version}.${ext}",
     "files": [
       "**/*",
       "!.github"

@@ -23,7 +23,7 @@ jobs:
       - name: Conferir o latest.yml
         shell: pwsh
         run: |
-          $exe = Get-Item dist/FlowTV-Setup-*.exe
+          $exe = Get-Item dist/Nite-Setup-*.exe
           $yml = Get-Content dist/latest.yml -Raw
           $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::Create().ComputeHash([IO.File]::ReadAllBytes($exe.FullName)))
           if (-not $yml.Contains($hash) -or -not $yml.Contains($exe.Name)) { throw 'latest.yml nao bate com o instalador' }
@@ -34,34 +34,55 @@ jobs:
           # Varias instalacoes do zero: o empacotador antigo travava so de vez em quando.
           foreach ($n in 1..6) {
             Get-ChildItem HKCU:\Software | Where-Object { "$($_.GetValue('InstallLocation'))" -like '*flowtv*' } | Remove-Item -Recurse
-            $p = Start-Process -Wait -PassThru (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
+            $p = Start-Process -Wait -PassThru (Get-Item dist/Nite-Setup-*.exe).FullName -ArgumentList '/S'
             $local = Get-ChildItem HKCU:\Software | ForEach-Object { $_.GetValue('InstallLocation') } | Where-Object { $_ -like '*flowtv*' }
             Write-Host "Instalacao ${n}: codigo $($p.ExitCode), pasta $local"
             if ($p.ExitCode -ne 0 -or -not $local) { $falhou = $true }
           }
           $clock = [Diagnostics.Stopwatch]::StartNew()
           do {
-            $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles -Recurse -Filter FlowTV.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles -Recurse -Filter Nite.exe -ErrorAction SilentlyContinue | Select-Object -First 1
             if (-not $exe) { Start-Sleep 3 }
           } until ($exe -or $clock.Elapsed.TotalSeconds -gt 60)
           Write-Host "Procura levou $([int]$clock.Elapsed.TotalSeconds)s"
           if (-not $exe) {
             Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName, Length | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
-            Get-Process | Where-Object { $_.Path -like '*FlowTV*' } | Format-Table Name, Path | Out-String | Write-Host
+            Get-Process | Where-Object { $_.Path -like '*Nite*' } | Format-Table Name, Path | Out-String | Write-Host
             Get-WinEvent -LogName Application -MaxEvents 15 | Format-List TimeCreated, ProviderName, Message | Out-String | Write-Host
-            throw 'O instalador nao deixou o FlowTV no computador'
+            throw 'O instalador nao deixou o Nite no computador'
           }
           if ($falhou) { throw 'Alguma instalacao falhou' }
           Write-Host "Instalado em $($exe.FullName), versao $($exe.VersionInfo.ProductVersion)"
           Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222'
           Start-Sleep 12
           node .github/abrir.js
+      - name: Atualizar por cima do FlowTV 1.1.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Get-Process Nite -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          $dir = "$env:LOCALAPPDATA\Programs\flowtv-desktop"
+          Start-Process -Wait "$dir\Uninstall Nite.exe" -ArgumentList '/S', "_?=$dir"
+          gh release download v1.1.0 --pattern '*.exe' --dir antigo
+          # O instalador antigo pode travar; tenta de novo ate entrar.
+          foreach ($n in 1..8) {
+            Start-Process -Wait (Get-Item antigo/*.exe | Select-Object -First 1).FullName -ArgumentList '/S'
+            if (Test-Path "$dir\FlowTV.exe") { break }
+          }
+          if (-not (Test-Path "$dir\FlowTV.exe")) { throw 'Nao consegui instalar a versao antiga' }
+          Get-Process FlowTV -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process -Wait (Get-Item dist/Nite-Setup-*.exe).FullName -ArgumentList '/S', '--updated'
+          $links = Get-ChildItem "$env:USERPROFILE\Desktop", "$env:APPDATA\Microsoft\Windows\Start Menu" -Recurse -Include FlowTV*.lnk, Nite*.lnk | ForEach-Object Name
+          Write-Host "Novo: $(Test-Path "$dir\Nite.exe"), antigo sobrou: $(Test-Path "$dir\FlowTV.exe"), atalhos: $links"
+          if (-not (Test-Path "$dir\Nite.exe") -or (Test-Path "$dir\FlowTV.exe") -or ($links -like 'FlowTV*')) { throw 'A troca de nome deixou sobra' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: FlowTV-instalador
+          name: Nite-instalador
           path: |
-            dist/FlowTV-Setup-*.exe
+            dist/Nite-Setup-*.exe
             dist/*.blockmap
             dist/latest.yml
             tela.png

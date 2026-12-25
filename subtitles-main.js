@@ -22,7 +22,7 @@ function writeAccount(data) {
 class SubsError extends Error { constructor(code, info) { super(code); this.code = code; this.info = info; } }
 async function api(route, { body, auth, key = readAccount().key } = {}) {
     if (!key) throw new SubsError('sem-chave');
-    const headers = { 'Api-Key': key, 'User-Agent': `FlowTV v${app.getVersion()}`, Accept: 'application/json' };
+    const headers = { 'Api-Key': key, 'User-Agent': `Nite v${app.getVersion()}`, Accept: 'application/json' };
     if (body) headers['Content-Type'] = 'application/json';
     if (auth) headers.Authorization = `Bearer ${auth}`;
     let r;

@@ -1,5 +1,5 @@
 // Primeira abertura: boas-vindas, chave do TMDB, chave das legendas e a lista.
-const APP_NAME = 'FlowTV';
+const APP_NAME = 'Nite';
 const SETUP_STEPS = ['ola', 'capas', 'legendas', 'lista'];
 let setupSteps = SETUP_STEPS, setupAt = 0;
 
