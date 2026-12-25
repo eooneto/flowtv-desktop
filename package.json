@@ -29,7 +29,8 @@
     "artifactName": "Nite-Setup-${version}.${ext}",
     "files": [
       "**/*",
-      "!.github"
+      "!.github",
+      "!sons/gerar.py"
     ],
     "win": {
       "target": "nsis",

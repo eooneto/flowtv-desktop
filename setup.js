@@ -2,7 +2,7 @@
 const APP_NAME = 'Nite';
 const LOGO = '<svg viewBox="90 50 1860 422" fill="currentColor" aria-hidden="true"><path d="M185 470C290 375 390 326 490 326 650 326 740 447 840 446 862 446 878 440 892 430 860 472 800 505 742 505 610 505 530 390 395 390 320 390 250 420 185 470ZM98 572C180 505 250 468 330 468 500 468 590 598 700 598 755 598 810 575 849 535 810 610 720 660 622 660 470 660 390 523 245 523 190 523 140 545 98 572Z" transform="translate(0 -222)"/><path fill-rule="evenodd" d="M937 94H1003L1179 316V94H1258V459H1195L1014 235V459H937ZM1312 177H1393V459H1312ZM1353 57A45 45 0 0 1 1353 147 45 45 0 0 1 1353 57ZM1470 94H1548V177H1623V241H1548V355C1548 394 1572 403 1624 391L1628 452C1605 461 1585 465 1560 465 1505 465 1470 430 1470 370V241H1427V177H1470ZM1940 341H1727C1733 380 1760 405 1797 405 1828 405 1850 392 1862 369L1920 402C1895 442 1850 465 1795 465 1708 465 1647 402 1647 315 1647 228 1710 165 1795 165 1882 165 1942 228 1942 313 1942 323 1941 332 1940 341ZM1727 291H1862C1855 253 1830 231 1795 231 1760 231 1734 253 1727 291Z"/></svg>';
 const SETUP_STEPS = ['ola', 'capas', 'legendas', 'lista'];
-let setupSteps = SETUP_STEPS, setupAt = 0;
+let setupSteps = SETUP_STEPS, setupAt = 0, guided = false;
 
 // ---------- TMDB ----------
 // A chave é de cada pessoa e fica só no aparelho dela.
@@ -33,6 +33,8 @@ function openSetup(steps, message = '') {
     $('setup-dots').innerHTML = steps.length > 1 ? steps.map(() => '<i></i>').join('') : '';
     $('error-message').textContent = message;
     paintStep(0); flow.start();
+    guided = steps.length > 1;
+    if (guided) { sound.play('abrir'); sound.startMusic(1.6); }
 }
 function paintStep(dir) {
     const id = setupSteps[setupAt];
@@ -54,7 +56,12 @@ function paintStep(dir) {
 function moveStep(dir) {
     if (setupAt + dir >= setupSteps.length) { finishSetup(); return; }
     if (setupAt + dir < 0) return;
-    setupAt += dir; paintStep(dir);
+    setupAt += dir; paintStep(dir); sound.play(dir > 0 ? 'avancar' : 'voltar');
+}
+// O som de conclusão toca quando a pessoa sai do guia para os perfis.
+function endGuide() {
+    if (!guided) return;
+    guided = false; sound.stopMusic(); sound.play('concluir');
 }
 // Quem já tinha a conta salva só passa pelas chaves e volta para ela.
 function finishSetup() { localStorage.setItem('setupDone', '1'); checkSavedLogin(); }
@@ -63,14 +70,14 @@ async function nextStep() {
     if (id === 'capas' || id === 'legendas') {
         const field = $(id === 'capas' ? 'setup-tmdb' : 'setup-subs'), text = field.value.trim();
         const has = id === 'capas' ? !!TMDB_API_KEY : (await electronAPI.subs.status()).data?.hasKey;
-        if (!text && !has) { say('Cole a chave aqui, ou toque em Pular.'); field.focus(); return; }
+        if (!text && !has) { sound.play('erro'); say('Cole a chave aqui, ou toque em Pular.'); field.focus(); return; }
         if (text) {
             next.disabled = true; say('Conferindo…');
             let error = '';
             if (id === 'capas') error = await saveTmdbKey(text);
             else { const r = await electronAPI.subs.save({ key: text }); if (!r.ok) error = subsError(r); }
             next.disabled = false; say(error);
-            if (error) { field.focus(); return; }
+            if (error) { sound.play('erro'); field.focus(); return; }
             field.value = '';
         }
     }

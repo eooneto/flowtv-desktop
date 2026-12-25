@@ -14,6 +14,7 @@ const DEFAULT_AVATARS = [
 // ---------- Fundo ----------
 function setAmbient(path) { if (!path) return; const i = $('ambient').querySelector('img'); i.onload = () => i.classList.add('on'); i.src = tmdbImg(path, 'w1280'); }
 function showOuter(id) {
+    if (id !== 'login-screen') endGuide();
     [loginScreen, profileScreen, mainApp].forEach(s => s.classList.toggle('hidden', s.id !== id));
     $('ambient').classList.toggle('hidden', id !== 'profile-screen');
 }
@@ -32,6 +33,7 @@ function readListLink() {
 }
 function showLogin(message = '') {
     if (loginScreen.classList.contains('hidden')) openSetup(['lista'], message); else $('error-message').textContent = message;
+    if (message) sound.play('erro');
 }
 // Na primeira abertura, e uma vez para quem vem de uma versão sem as chaves, mostra o passo a passo.
 function startApp() {

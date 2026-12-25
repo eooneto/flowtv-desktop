@@ -243,6 +243,7 @@
     <!-- PRIMEIRA ABERTURA E ENTRADA -->
     <div id="login-screen" class="hidden">
         <canvas id="flow-bg" aria-hidden="true"></canvas>
+        <button id="setup-sound" class="glass focusable" data-sound="off"></button>
         <div id="setup-stage">
             <section class="setup-step hello hidden" data-step="ola">
                 <h1 class="app-name"></h1>
@@ -294,10 +295,10 @@
             </section>
         </div>
         <footer id="setup-foot">
-            <button id="setup-back" class="glass focusable" aria-label="Voltar"></button>
+            <button id="setup-back" data-sound="off" class="glass focusable" aria-label="Voltar"></button>
             <div id="setup-dots" aria-hidden="true"></div>
-            <button id="setup-skip" class="focusable">Pular</button>
-            <button id="setup-next" class="btn-primary pill focusable"></button>
+            <button id="setup-skip" data-sound="off" class="focusable">Pular</button>
+            <button id="setup-next" data-sound="off" class="btn-primary pill focusable"></button>
         </footer>
     </div>
 
@@ -437,6 +438,7 @@
         <div class="sheet glass-strong">
             <div class="sheet-head"><h3>Configurações</h3><button id="close-config-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
             <label class="check"><input type="checkbox" id="fullscreen-toggle"><span>Abrir sempre em tela cheia<small>Bom para usar na TV com controle.</small></span></label>
+            <label class="check"><input type="checkbox" id="sound-toggle"><span>Sons do app<small>Toque dos botões e música da abertura.</small></span></label>
             <h4>Capas e sinopses</h4>
             <p>Usa a sua chave grátis do TMDB. <a href="https://www.themoviedb.org/settings/api" target="_blank">Pegar a chave</a></p>
             <input type="text" id="tmdb-key" class="form-input mb-3" placeholder="Chave do TMDB" aria-label="Chave do TMDB" autocomplete="off" spellcheck="false">
@@ -453,6 +455,7 @@
         </div>
     </div>
 
+    <script src="sound.js"></script>
     <script src="setup.js"></script>
     <script src="m3u.js"></script>
     <script src="home.js"></script>
@@ -512,7 +515,7 @@
     // ==============================================================================
     // INIT
     // ==============================================================================
-    document.addEventListener('DOMContentLoaded', () => { setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); setupLive(); setupPeople(); setupFirstRun(); initGamepad(); initConfig(); startApp(); });
+    document.addEventListener('DOMContentLoaded', () => { setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); setupLive(); setupPeople(); setupFirstRun(); setupSound(); initGamepad(); initConfig(); startApp(); });
 
     async function initConfig() {
         if (window.electronAPI) {
