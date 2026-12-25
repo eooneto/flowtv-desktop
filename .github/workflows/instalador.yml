@@ -1,0 +1,40 @@
+# Gera o instalador do Windows e testa se ele instala e abre. Não publica nada.
+name: Instalador do Windows
+on:
+  push:
+    branches: [claude/funny-dijkstra-w8ivpc]
+    paths: [package.json, .github/workflows/instalador.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder --win --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Instalar e abrir
+        shell: pwsh
+        run: |
+          Start-Process -Wait (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter FlowTV.exe | Select-Object -First 1
+          Write-Host "Instalado em $($exe.FullName), versao $($exe.VersionInfo.ProductVersion)"
+          Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          Start-Sleep 12
+          node .github/abrir.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FlowTV-instalador
+          path: |
+            dist/FlowTV-Setup-*.exe
+            dist/*.blockmap
+            dist/latest.yml
+            tela.png

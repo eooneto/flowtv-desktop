@@ -1,6 +1,6 @@
 {
   "name": "flowtv-desktop",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Meu player de TV para desktop",
   "main": "main.js",
   "scripts": {
@@ -26,6 +26,7 @@
   "build": {
     "appId": "com.biosrepair.flowtv",
     "productName": "FlowTV",
+    "artifactName": "FlowTV-Setup-${version}.${ext}",
     "files": [
       "**/*"
     ],
