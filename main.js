@@ -1,5 +1,5 @@
 // main.js
-const { app, BrowserWindow, session, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, session, dialog, ipcMain, net, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -27,6 +27,18 @@ ipcMain.on('save-config', (e, newConfig) => {
     fs.writeFileSync(configPath, JSON.stringify(appConfig));
 });
 
+// Baixa a lista M3U por aqui: muitos servidores não liberam a leitura direto da página.
+ipcMain.handle('fetch-list', async (e, url) => {
+    if (!/^https?:\/\//i.test(String(url))) return { ok: false };
+    try {
+        const r = await net.fetch(url, { signal: AbortSignal.timeout(120000) });
+        if (!r.ok) return { ok: false, status: r.status };
+        const parts = []; let size = 0;
+        for await (const part of r.body) { size += part.length; if (size > 200e6) return { ok: false, code: 'grande' }; parts.push(part); }
+        return { ok: true, text: Buffer.concat(parts).toString('utf8') };
+    } catch (err) { return { ok: false }; }
+});
+
 let mainWindow;
 
 ipcMain.on('set-fullscreen', (e, val) => {
@@ -45,6 +57,12 @@ function createWindow() {
       enableBlinkFeatures: 'AudioVideoTracks', // troca de áudio em arquivos com mais de uma faixa
       preload: path.join(__dirname, 'preload.js') 
     }
+  });
+
+  // Os links do passo a passo abrem no navegador da pessoa, nunca dentro do app.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/www\.(themoviedb\.org|opensubtitles\.com)(\/|$)/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
   });
 
   // Remove o menu superior padrão do aplicativo

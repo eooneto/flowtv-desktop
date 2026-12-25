@@ -13,36 +13,46 @@ const DEFAULT_AVATARS = [
 
 // ---------- Fundo ----------
 function setAmbient(path) { if (!path) return; const i = $('ambient').querySelector('img'); i.onload = () => i.classList.add('on'); i.src = tmdbImg(path, 'w1280'); }
-async function loginAmbient() {
-    try { const r = await fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${TMDB_API_KEY}&language=pt-BR&region=BR`); setAmbient((await r.json()).results?.find(m => m.backdrop_path)?.backdrop_path); } catch (e) {}
-}
 function showOuter(id) {
     [loginScreen, profileScreen, mainApp].forEach(s => s.classList.toggle('hidden', s.id !== id));
-    $('ambient').classList.toggle('hidden', id === 'main-app');
+    $('ambient').classList.toggle('hidden', id !== 'profile-screen');
 }
 
 // ---------- Entrar ----------
 // Quem só tem o link da lista cola no campo do servidor: usuário e senha já vêm nele.
 function readListLink() {
     let u;
-    try { u = new URL($('xtream-url').value.trim()); } catch (e) { return; }
+    const m3u = !$('form-m3u').classList.contains('hidden');
+    try { u = new URL($(m3u ? 'm3u-url' : 'xtream-url').value.trim()); } catch (e) { return; }
     const user = u.searchParams.get('username'), pass = u.searchParams.get('password');
-    if (!user || !pass) return;
+    if (!user || !pass || !/get\.php$/.test(u.pathname)) return;
+    if (m3u) setListTab(false);
     $('xtream-user').value = user; $('xtream-pass').value = pass; $('xtream-url').value = u.origin;
     $('error-message').textContent = '';
 }
-function showLogin(message = '') { showOuter('login-screen'); $('error-message').textContent = message; loginAmbient(); }
+function showLogin(message = '') {
+    if (loginScreen.classList.contains('hidden')) openSetup(['lista'], message); else $('error-message').textContent = message;
+}
+// Na primeira abertura, e uma vez para quem vem de uma versão sem as chaves, mostra o passo a passo.
+function startApp() {
+    if (localStorage.getItem('setupDone')) { checkSavedLogin(); return; }
+    openSetup(localStorage.getItem('flowTvLogin') ? SETUP_STEPS.slice(0, 3) : SETUP_STEPS);
+}
 async function checkSavedLogin() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('flowTvLogin')); } catch (e) {}
-    if (saved?.type !== 'xtream') { showLogin(); return; }
+    if (!saved?.details) { showLogin(); return; }
+    if (saved.type === 'm3u') { setListTab(true); $('m3u-url').value = saved.details.url; }
+    else {
     $('xtream-user').value = saved.details.user; $('xtream-pass').value = saved.details.pass; $('xtream-url').value = saved.details.serverUrl;
+    }
     loadingOverlay.classList.add('show');
     await processXtreamLogin();
     loadingOverlay.classList.remove('show');
 }
 async function processXtreamLogin() {
     readListLink();
+    if (!$('form-m3u').classList.contains('hidden')) { await processM3uLogin(); return; }
     const btn = $('login-xtream-btn'), user = $('xtream-user').value.trim(), pass = $('xtream-pass').value.trim();
     let serverUrl = $('xtream-url').value.trim().replace(/\/+$/, '');
     if (!user || !pass || !serverUrl) { showLogin('Preencha o servidor, o usuário e a senha.'); return; }
@@ -58,10 +68,25 @@ async function processXtreamLogin() {
         localStorage.setItem('flowTvLogin', JSON.stringify({ type: 'xtream', details: xtreamCredentials }));
         btn.textContent = 'Carregando a sua lista…';
         await fetchContent();
+        localStorage.setItem('setupDone', '1');
         showProfileScreen();
     } catch (err) {
         showLogin(err instanceof TypeError ? 'Não consegui falar com o servidor. Confira o endereço e a internet, e tente de novo.' : err.message);
     } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+}
+async function processM3uLogin() {
+    const btn = $('login-xtream-btn'); let url = $('m3u-url').value.trim();
+    if (!url) { showLogin('Cole o link da lista.'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
+    xtreamCredentials = { m3u: url }; currentAccountKey = `m3u_${url}`;
+    $('error-message').textContent = ''; btn.disabled = true; btn.textContent = 'Carregando a sua lista…';
+    try {
+        await fetchContent();
+        localStorage.setItem('flowTvLogin', JSON.stringify({ type: 'm3u', details: { url } }));
+        localStorage.setItem('setupDone', '1');
+        showProfileScreen();
+    } catch (err) { showLogin(err.message); }
+    finally { btn.disabled = false; btn.textContent = 'Entrar'; }
 }
 function logout() { localStorage.removeItem('flowTvLogin'); window.location.reload(); }
 
@@ -138,7 +163,7 @@ async function showAvatarModal() {
     };
     const posters = list => list.filter(i => i.poster_path).slice(0, 8).map(i => tmdbImg(i.poster_path, 'w185'));
     add('Clássicos', DEFAULT_AVATARS); add('Séries', posters(availablePopularSeries));
-    try { add('Animações', posters((await (await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&with_genres=16&sort_by=popularity.desc&language=pt-BR`)).json()).results || [])); } catch (e) {}
+    try { add('Animações', posters((await tmdb('discover/movie', { with_genres: 16, sort_by: 'popularity.desc' }))?.results || [])); } catch (e) {}
 }
 function closeAvatarModal() { avatarModal.classList.add('hidden'); $('profile-name-input').focus(); }
 function setupPeople() {

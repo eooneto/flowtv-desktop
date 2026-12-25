@@ -6,7 +6,7 @@
     let id = 0; const wait = {};
     ws.onmessage = m => { const d = JSON.parse(m.data); wait[d.id]?.(d.result); };
     const call = (method, params = {}) => new Promise(r => { wait[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
-    const check = `(async () => { const s = await electronAPI.subs.status(); return JSON.stringify({ entrada: document.getElementById('login-form').getClientRects().length > 0, hls: !!window.Hls?.isSupported(), legendas: s.ok, fundo: document.querySelector('#ambient img').naturalWidth > 0, audioVideoTracks: 'audioTracks' in HTMLMediaElement.prototype }); })()`;
+    const check = `(async () => { const s = await electronAPI.subs.status(); return JSON.stringify({ entrada: document.querySelector('.setup-step.hello').getClientRects().length > 0, hls: !!window.Hls?.isSupported(), legendas: s.ok, fundo: document.getElementById('flow-bg').width > 300, audioVideoTracks: 'audioTracks' in HTMLMediaElement.prototype }); })()`;
     const out = JSON.parse((await call('Runtime.evaluate', { expression: check, awaitPromise: true })).result.value);
     console.log(out);
     require('fs').writeFileSync('tela.png', Buffer.from((await call('Page.captureScreenshot')).data, 'base64'));

@@ -240,20 +240,65 @@
 
     <div id="ambient"><img alt=""></div>
 
-    <!-- LOGIN -->
-    <div id="login-screen" class="outer hidden">
-        <form id="login-form" class="glass">
-            <h1>FlowTV</h1>
-            <p>Entre com os dados que o seu provedor mandou.</p>
-            <label for="xtream-url">Servidor ou link da lista</label>
-            <input type="text" id="xtream-url" placeholder="http://servidor.com:8080" class="form-input" autocomplete="off" spellcheck="false">
-            <label for="xtream-user">Usuário</label>
-            <input type="text" id="xtream-user" class="form-input" autocomplete="off" spellcheck="false">
-            <label for="xtream-pass">Senha</label>
-            <input type="password" id="xtream-pass" class="form-input" autocomplete="off">
-            <button type="submit" id="login-xtream-btn" class="btn-primary focusable">Entrar</button>
-            <p id="error-message" role="alert"></p>
-        </form>
+    <!-- PRIMEIRA ABERTURA E ENTRADA -->
+    <div id="login-screen" class="hidden">
+        <canvas id="flow-bg" aria-hidden="true"></canvas>
+        <div id="setup-stage">
+            <section class="setup-step hello hidden" data-step="ola">
+                <h1 class="app-name"></h1>
+                <p>A sua lista, com cara de cinema.</p>
+            </section>
+            <section class="setup-step hidden" data-step="capas">
+                <div class="setup-text"><h2>Capas e sinopses</h2><p>Elas vêm do TMDB, um site grátis. Você só precisa de uma chave sua.</p></div>
+                <form class="setup-card glass key-form">
+                    <ol>
+                        <li><span>Crie sua conta grátis</span><a class="focusable" href="https://www.themoviedb.org/signup" target="_blank">Criar conta</a></li>
+                        <li><span>Peça uma chave de API, para uso pessoal</span><a class="focusable" href="https://www.themoviedb.org/settings/api" target="_blank">Pegar a chave</a></li>
+                        <li><label for="setup-tmdb">Cole a chave aqui</label></li>
+                    </ol>
+                    <input type="text" id="setup-tmdb" class="form-input" autocomplete="off" spellcheck="false">
+                    <p id="capas-message" role="alert"></p>
+                </form>
+            </section>
+            <section class="setup-step hidden" data-step="legendas">
+                <div class="setup-text"><h2>Legendas</h2><p>Para buscar legendas de filmes e séries. Se não usa, pode pular.</p></div>
+                <form class="setup-card glass key-form">
+                    <ol>
+                        <li><span>Crie sua conta no OpenSubtitles</span><a class="focusable" href="https://www.opensubtitles.com/pt-BR/users/sign_up" target="_blank">Criar conta</a></li>
+                        <li><span>Crie uma chave em API Consumers</span><a class="focusable" href="https://www.opensubtitles.com/pt-BR/consumers" target="_blank">Pegar a chave</a></li>
+                        <li><label for="setup-subs">Cole a chave aqui</label></li>
+                    </ol>
+                    <input type="password" id="setup-subs" class="form-input" autocomplete="off">
+                    <p id="legendas-message" role="alert"></p>
+                </form>
+            </section>
+            <section class="setup-step hidden" data-step="lista">
+                <div class="setup-text"><h2>Sua lista</h2><p>Use os dados que o seu provedor mandou.</p></div>
+                <form id="login-form" class="setup-card glass">
+                    <div id="list-tabs"><button type="button" id="tab-xtream" class="focusable on" aria-pressed="true">Usuário e senha</button><button type="button" id="tab-m3u" class="focusable" aria-pressed="false">Link M3U</button></div>
+                    <div id="form-xtream">
+                        <label for="xtream-url">Servidor</label>
+                        <input type="text" id="xtream-url" placeholder="http://servidor.com:8080" class="form-input" autocomplete="off" spellcheck="false">
+                        <label for="xtream-user">Usuário</label>
+                        <input type="text" id="xtream-user" class="form-input" autocomplete="off" spellcheck="false">
+                        <label for="xtream-pass">Senha</label>
+                        <input type="password" id="xtream-pass" class="form-input" autocomplete="off">
+                    </div>
+                    <div id="form-m3u" class="hidden">
+                        <label for="m3u-url">Link da lista</label>
+                        <input type="text" id="m3u-url" placeholder="http://site.com/lista.m3u" class="form-input" autocomplete="off" spellcheck="false">
+                    </div>
+                    <button type="submit" id="login-xtream-btn" class="btn-primary focusable">Entrar</button>
+                    <p id="error-message" role="alert"></p>
+                </form>
+            </section>
+        </div>
+        <footer id="setup-foot">
+            <button id="setup-back" class="glass focusable" aria-label="Voltar"></button>
+            <div id="setup-dots" aria-hidden="true"></div>
+            <button id="setup-skip" class="focusable">Pular</button>
+            <button id="setup-next" class="btn-primary pill focusable"></button>
+        </footer>
     </div>
 
     <!-- PROFILES -->
@@ -266,7 +311,7 @@
     <!-- MAIN APP -->
     <div id="main-app" class="hidden flex flex-col h-screen">
         <header id="top-bar">
-            <h1 id="brand">FlowTV</h1>
+            <h1 id="brand" class="app-name"></h1>
             <nav id="menu-pill" class="glass" aria-label="Principal">
                 <a href="#" id="nav-home" class="nav-link active">Início</a>
                 <a href="#" id="nav-movies" class="nav-link">Filmes</a>
@@ -392,6 +437,11 @@
         <div class="sheet glass-strong">
             <div class="sheet-head"><h3>Configurações</h3><button id="close-config-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
             <label class="check"><input type="checkbox" id="fullscreen-toggle"><span>Abrir sempre em tela cheia<small>Bom para usar na TV com controle.</small></span></label>
+            <h4>Capas e sinopses</h4>
+            <p>Usa a sua chave grátis do TMDB. <a href="https://www.themoviedb.org/settings/api" target="_blank">Pegar a chave</a></p>
+            <input type="text" id="tmdb-key" class="form-input mb-3" placeholder="Chave do TMDB" aria-label="Chave do TMDB" autocomplete="off" spellcheck="false">
+            <button id="tmdb-save" class="btn-primary focusable">Salvar chave</button>
+            <p id="tmdb-message" role="status"></p>
             <h4>Legendas da internet</h4>
             <p>Crie uma conta grátis em opensubtitles.com e uma chave em API Consumers. Só com a chave são 5 downloads por dia. Com usuário e senha da conta, o limite sobe para 20.</p>
             <input type="password" id="subs-key" class="form-input mb-2.5" placeholder="Chave de API" aria-label="Chave de API" autocomplete="off">
@@ -399,9 +449,12 @@
             <input type="password" id="subs-pass" class="form-input mb-3" placeholder="Senha (opcional)" aria-label="Senha do OpenSubtitles" autocomplete="off">
             <button id="subs-save" class="btn-primary focusable">Salvar legendas</button>
             <p id="subs-message" role="status"></p>
+            <p class="credits">Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. <a href="https://www.themoviedb.org" target="_blank">themoviedb.org</a></p>
         </div>
     </div>
 
+    <script src="setup.js"></script>
+    <script src="m3u.js"></script>
     <script src="home.js"></script>
     <script src="player.js"></script>
     <script src="subtitles.js"></script>
@@ -413,7 +466,6 @@
     // ==============================================================================
     // CONSTANTS
     // ==============================================================================
-    const TMDB_API_KEY = '64e6a4964a83c4572ac9c82572d95efd';
     const MAX_PROFILES = 4;
     const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     const FALLBACK_POSTER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23232328'/%3E%3Cstop offset='1' stop-color='%23111114'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='200' y='285' text-anchor='middle' fill='%238a8a94' font-family='Inter,sans-serif' font-size='34' font-weight='800'%3EFlow%3C/text%3E%3Ctext x='200' y='325' text-anchor='middle' fill='%238a8a94' font-family='Inter,sans-serif' font-size='34' font-weight='300'%3ETV%3C/text%3E%3C/svg%3E";
@@ -460,7 +512,7 @@
     // ==============================================================================
     // INIT
     // ==============================================================================
-    document.addEventListener('DOMContentLoaded', () => { setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); setupLive(); setupPeople(); initGamepad(); initConfig(); checkSavedLogin(); });
+    document.addEventListener('DOMContentLoaded', () => { setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); setupLive(); setupPeople(); setupFirstRun(); initGamepad(); initConfig(); startApp(); });
 
     async function initConfig() {
         if (window.electronAPI) {
@@ -514,7 +566,7 @@
     }
 
     function getFocusables() {
-        const sel = '.content-card, .nav-link, .btn-primary, .btn-glass, .hero-dot, .next-item, .panel-item, .focusable';
+        const sel = '.content-card, .nav-link, .btn-primary, .btn-glass, .hero-dot, .next-item, .panel-item, .form-input, .focusable';
         const open = el => el && !el.classList.contains('hidden');
         // Só a camada de cima recebe o foco.
         const root = open(configModal) ? configModal : playerOpen() ? (panelOpen() ? $('player-panel') : playerModal)
@@ -548,7 +600,7 @@
         el.classList.add('gp-focus');
         el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
     }
-    function activateFocused() { if(focusedElement) focusedElement.click(); }
+    function activateFocused() { if(focusedElement?.tagName==='INPUT'&&focusedElement.type!=='checkbox') focusedElement.focus(); else if(focusedElement) focusedElement.click(); }
     function handleBack() {
         if(!configModal.classList.contains('hidden')) closeConfig();
         else if(playerOpen()) { if(panelOpen()) closePanel(); else stopStream(); }
@@ -567,7 +619,11 @@
         // Player keyboard controls
         if(playerOpen()) { handlePlayerKey(e); return; }
         // Arrow key navigation (same as gamepad)
-        if(e.target.tagName==='INPUT') { if(e.key==='Escape') handleBack(); return; }
+        if(e.target.tagName==='INPUT') {
+            if(e.key==='Escape') handleBack();
+            else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.id!=='search-bar') { e.preventDefault(); setFocus(e.target); navigateFocus(e.key==='ArrowDown'?'down':'up'); }
+            return;
+        }
         // Quem navega com Tab usa o Enter do próprio botão.
         if(e.key==='Enter'&&document.activeElement?.matches('button, a')) return;
         const dirs = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
@@ -585,30 +641,32 @@
     }
 
     async function fetchContent() {
+        if(xtreamCredentials.m3u) await loadM3u(xtreamCredentials.m3u); else await loadXtream();
+        await loadPopular();
+        // O cache antigo da lista nunca era aproveitado e ocupava o espaço dos perfis.
+        localStorage.removeItem(`cache_${currentAccountKey}`);
+    }
+
+    async function loadXtream() {
         const {user,pass,serverUrl}=xtreamCredentials;
-        const [vod,ser,live,popM,popS,vodCat,serCat,livCat,nowP] = await Promise.all([
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_vod_streams`).then(r=>r.json()).catch(()=>[]),
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_series`).then(r=>r.json()).catch(()=>[]),
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_live_streams`).then(r=>r.json()).catch(()=>[]),
-            fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${TMDB_API_KEY}&language=pt-BR&region=BR`).then(r=>r.json()).catch(()=>({results:[]})),
-            fetch(`https://api.themoviedb.org/3/tv/popular?api_key=${TMDB_API_KEY}&language=pt-BR&region=BR`).then(r=>r.json()).catch(()=>({results:[]})),
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_vod_categories`).then(r=>r.json()).catch(()=>[]),
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_series_categories`).then(r=>r.json()).catch(()=>[]),
-            fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_live_categories`).then(r=>r.json()).catch(()=>[]),
-            fetch(`https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_API_KEY}&language=pt-BR&region=BR`).then(r=>r.json()).catch(()=>({results:[]}))
-        ]);
+        const [vod,ser,live,vodCat,serCat,livCat] = await Promise.all(['get_vod_streams','get_series','get_live_streams','get_vod_categories','get_series_categories','get_live_categories'].map(a=>xtreamApi('action='+a).catch(()=>[])));
         allMovies=(Array.isArray(vod)?vod:[]).filter(i=>i&&i.name).map(i=>({type:'movie',stream_id:i.stream_id,category_id:i.category_id,name:i.name,tvg:{logo:i.stream_icon},url:`${serverUrl}/movie/${user}/${pass}/${i.stream_id}.${i.container_extension}`}));
-        allSeries=(Array.isArray(ser)?ser:[]).filter(i=>i&&i.name).map(i=>({type:'series',series_id:i.series_id,category_id:i.category_id,name:i.name,tvg:{logo:i.cover}}));
+        allSeries=(Array.isArray(ser)?ser:[]).filter(i=>i&&i.name).map(i=>({type:'series',series_id:i.series_id,category_id:i.category_id,name:i.name,tvg:{logo:i.cover},art:[].concat(i.backdrop_path||[]).find(u=>/^https?:/.test(u)),plot:i.plot,genre:i.genre,changed:Number(i.last_modified)||0}));
         let mapped=(Array.isArray(live)?live:[]).filter(i=>i&&i.name).map(i=>({type:'live',stream_id:i.stream_id,category_id:i.category_id,name:i.name,tvg:{logo:i.stream_icon},url:`${serverUrl}/live/${user}/${pass}/${i.stream_id}.m3u8`}));
         allLive=groupLiveChannels(mapped);
         movieCategories=Array.isArray(vodCat)?vodCat:[]; seriesCategories=Array.isArray(serCat)?serCat:[]; liveCategories=Array.isArray(livCat)?livCat:[];
 
-        const findMatch=(tmdb,list)=>findByTitle(list,tmdb.title||tmdb.name);
-        availablePopularMovies=(popM.results||[]).map(t=>{const f=findMatch(t,allMovies);return f?{...f,...t,name:f.name,url:f.url}:null;}).filter(Boolean);
-        availablePopularSeries=(popS.results||[]).map(t=>{const f=findMatch(t,allSeries);return f?{...f,...t,name:f.name,series_id:f.series_id}:null;}).filter(Boolean);
-        featuredContent=(nowP.results||[]).map(t=>{const f=findMatch(t,allMovies);return f?{...f,...t,name:f.name,url:f.url}:null;}).filter(Boolean).slice(0,5);
-        // O cache antigo da lista nunca era aproveitado e ocupava o espaço dos perfis.
-        localStorage.removeItem(`cache_${currentAccountKey}`);
+    }
+
+    // Destaques e "em alta": do TMDB quando há chave; senão, das séries mais novas da própria lista.
+    async function loadPopular() {
+        const get=path=>tmdb(path,{region:'BR'}).then(r=>r?.results||[]).catch(()=>[]);
+        const [popM,popS,nowP]=await Promise.all([get('movie/popular'),get('tv/popular'),get('movie/now_playing')]);
+        const match=(list,items)=>items.map(t=>{const f=findByTitle(list,t.title||t.name);return f?{...f,...t,type:f.type,name:f.name}:null;}).filter(Boolean);
+        availablePopularMovies=match(allMovies,popM); availablePopularSeries=match(allSeries,popS);
+        featuredContent=match(allMovies,nowP).slice(0,5);
+        if(!featuredContent.length&&!availablePopularMovies.length&&!availablePopularSeries.length)
+            featuredContent=allSeries.filter(s=>s.art).sort((a,b)=>b.changed-a.changed).slice(0,5).map(s=>({...s,backdrop_path:s.art,overview:s.plot||''}));
     }
 
     // ==============================================================================

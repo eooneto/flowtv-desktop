@@ -52,9 +52,8 @@ async function tmdbIdOf(item) {
     if (base.type === 'movie') { try { const id = Number((await xtreamApi(`action=get_vod_info&vod_id=${base.stream_id}`)).info?.tmdb_id); if (id) return id; } catch (e) {} }
     try {
         const kind = base.type === 'series' ? 'tv' : 'movie', year = /\((\d{4})\)/.exec(base.name)?.[1];
-        const y = year ? `&${kind === 'tv' ? 'first_air_date_year' : 'year'}=${year}` : '';
-        const r = await fetch(`https://api.themoviedb.org/3/search/${kind}?api_key=${TMDB_API_KEY}&language=pt-BR&query=${encodeURIComponent(cleanTitleForMatching(base.name))}${y}`);
-        return (await r.json()).results?.[0]?.id || null;
+        const found = await tmdb(`search/${kind}`, { query: cleanTitleForMatching(base.name), ...(year ? { [kind === 'tv' ? 'first_air_date_year' : 'year']: year } : {}) });
+        return found?.results?.[0]?.id || null;
     } catch (e) { return null; }
 }
 async function searchSubs() {
@@ -99,7 +98,7 @@ function subtitleGroups(item) {
 // ---------- Configuração da conta ----------
 async function openConfig() {
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    $('subs-message').textContent = ''; $('subs-key').value = $('subs-pass').value = '';
+    $('subs-message').textContent = $('tmdb-message').textContent = ''; $('tmdb-key').placeholder = TMDB_API_KEY ? 'Chave salva' : 'Chave do TMDB'; $('subs-key').value = $('subs-pass').value = '';
     configModal.classList.remove('hidden');
     if (!window.electronAPI?.subs) return;
     const st = (await electronAPI.subs.status()).data || {};

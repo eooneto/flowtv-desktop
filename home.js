@@ -96,10 +96,9 @@ async function backdropOf(item) {
     if (artCache.has(key)) return artCache.get(key);
     try {
         const year = String(base.name).match(/\((\d{4})\)/)?.[1];
-        const y = year ? `&${kind === 'tv' ? 'first_air_date_year' : 'year'}=${year}` : '';
-        const r = await fetch(`https://api.themoviedb.org/3/search/${kind}?api_key=${TMDB_API_KEY}&language=pt-BR&query=${encodeURIComponent(title)}${y}`);
-        const path = (await r.json()).results?.find(x => x.backdrop_path)?.backdrop_path || null;
-        if (path) {
+        const found = await tmdb(`search/${kind}`, { query: title, ...(year ? { [kind === 'tv' ? 'first_air_date_year' : 'year']: year } : {}) });
+        const path = found?.results?.find(x => x.backdrop_path)?.backdrop_path || base.art || null;
+        if (path && path !== base.art) {
             artCache.set(key, path);
             if (artCache.size > 300) artCache.delete(artCache.keys().next().value);
             try { localStorage.setItem('tmdbArt', JSON.stringify(Object.fromEntries(artCache))); } catch (e) {}
@@ -107,7 +106,7 @@ async function backdropOf(item) {
         return path;
     } catch (e) { return null; }
 }
-const tmdbImg = (path, size) => `https://image.tmdb.org/t/p/${size}${path}`;
+const tmdbImg = (path, size) => /^https?:/.test(path) ? path : `https://image.tmdb.org/t/p/${size}${path}`;
 const posterOf = item => { const b = item.series || item; return b.poster_path ? tmdbImg(b.poster_path, 'w500') : (b.tvg?.logo || FALLBACK_POSTER); };
 function setImg(img, src) { img.onerror = () => { img.onerror = null; img.src = FALLBACK_POSTER; }; img.src = src; }
 async function wideArt(img, item) {
@@ -252,7 +251,7 @@ function showHero(i) {
     big.onload = () => { if (heroIdx === i && show.src === url) show.src = big.src; };
     big.src = tmdbImg(item.backdrop_path, 'original');
     const year = (item.release_date || item.first_air_date || '').slice(0, 4);
-    const genres = (item.genre_ids || []).map(getGenreName).filter(Boolean).slice(0, 2).join(', ').toLowerCase();
+    const genres = !item.genre_ids ? (item.genre || '').toLowerCase() : item.genre_ids.map(getGenreName).filter(Boolean).slice(0, 2).join(', ').toLowerCase();
     const rating = item.vote_average ? `${Math.round(item.vote_average * 10)}% gostaram` : '';
     $('hero-content').innerHTML = `<h2 class="hero-title anim-fade-up">${esc(item.title || item.name)}</h2>
         <p class="hero-meta">${[item.type === 'series' ? 'Série' : '', year, genres, rating].filter(Boolean).join(', ')}</p>

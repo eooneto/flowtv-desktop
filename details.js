@@ -20,6 +20,7 @@ const inMyList = (tmdb, kind) => {
 
 // ---------- TMDB ----------
 async function tmdb(path, params = {}) {
+    if (!TMDB_API_KEY) return null;
     const r = await fetch(`https://api.themoviedb.org/3/${path}?${new URLSearchParams({ api_key: TMDB_API_KEY, language: 'pt-BR', ...params })}`);
     return r.ok ? r.json() : null;
 }

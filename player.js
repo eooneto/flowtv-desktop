@@ -17,6 +17,7 @@ function decodeB64(s) {
     try { return new TextDecoder().decode(Uint8Array.from(atob(s || ''), c => c.charCodeAt(0))); } catch (e) { return s || ''; }
 }
 const xtreamApi = async query => {
+    if (xtreamCredentials.m3u) throw new Error('Lista M3U não tem consulta');
     const { user, pass, serverUrl } = xtreamCredentials;
     const r = await fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&${query}`);
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -94,7 +95,7 @@ function openSource(item, resume) {
         setBusy(false); showPlayerError('');
         if (!counted) { counted = true; setTimeout(() => { if (playing() === item && !videoPlayer.paused) saveWH(item); }, 10000); }
     };
-    if (/\.m3u8|\.ts$/.test(item.url) && window.Hls?.isSupported()) {
+    if ((item.type === 'live' || /\.m3u8|\.ts$/.test(item.url)) && window.Hls?.isSupported()) {
         const h = hls = new Hls({ manifestLoadingTimeOut: 20000, levelLoadingTimeOut: 20000, fragLoadingTimeOut: 30000 });
         h.subtitleDisplay = false;
         h.on(Hls.Events.ERROR, (ev, data) => {

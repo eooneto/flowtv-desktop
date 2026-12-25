@@ -3,7 +3,7 @@ name: Instalador do Windows
 on:
   push:
     branches: [claude/funny-dijkstra-w8ivpc]
-    paths: [package.json, .github/workflows/instalador.yml]
+    paths: ["*.js", "*.json", "*.html", "*.css", ".github/**"]
   workflow_dispatch:
 permissions:
   contents: read
