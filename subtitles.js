@@ -120,5 +120,5 @@ function setupSubs() {
         if (playing() && !isLive()) { panelTab = 'Legenda'; openPanel(); searchSubs(); }
     };
     // O vídeo avisa o tempo só 4 vezes por segundo; a legenda precisa de mais precisão.
-    setInterval(() => { if (playing() && !videoPlayer.paused && (netSub || hls)) drawCaption(); }, 100);
+    setInterval(() => { if (playerOpen() && playing() && !videoPlayer.paused && (netSub || hls)) drawCaption(); }, 100);
 }

@@ -1,12 +1,12 @@
 // Player: controles, painel de opções, episódios e canais.
 let panelTab = null, playSpeed = 1, videoFit = 'contain', sleepAt = 0, sleepAtEnd = false, sleepTimer = null;
 let captionSize = 1, captionDelay = 0;
-const episodeCache = new Map();
+const episodeCache = new Map(), seriesInfo = new Map();
 
 const playing = () => currentPlayingInfo?.item;
 const isLive = () => playing()?.type === 'live';
 const groupOf = ch => allLive.find(g => g.versions.some(v => v.stream_id === ch.stream_id));
-const playerOpen = () => !playerModal.classList.contains('hidden');
+const playerOpen = () => !playerModal.classList.contains('hidden') && !playerModal.classList.contains('preview');
 
 function formatTime(s) {
     if (!Number.isFinite(s)) return '0:00';
@@ -34,8 +34,9 @@ async function loadEpisodes(series) {
     if (episodeCache.has(series.series_id)) return episodeCache.get(series.series_id);
     let info;
     try { info = await xtreamApi(`action=get_series_info&series_id=${series.series_id}`); } catch (e) { return []; }
+    seriesInfo.set(series.series_id, info.info || {});
     const { user, pass, serverUrl } = xtreamCredentials, out = [];
-    Object.keys(info.episodes || {}).sort((a, b) => a - b).forEach(season => (info.episodes[season] || []).forEach(x => {
+    Object.keys(info.episodes || {}).sort((a, b) => a - b).forEach(season => Object.values(info.episodes[season] || {}).forEach(x => {
         out.push({ ...x, season, series, type: 'episode', name: `${x.episode_num}. ${episodeTitle(x)}`, url: `${serverUrl}/series/${user}/${pass}/${x.id}.${x.container_extension}` });
     }));
     if (out.length) episodeCache.set(series.series_id, out);
@@ -59,10 +60,13 @@ function playStream(item, epList = [], curIdx = -1, resume = true) {
     if (item.type === 'series' || item.type === 'group') { showDetails(item); return; }
     if (!playerOpen()) { setSpeed(1); setSleep(0); setFit('contain'); panelTab = null; }
     saveProgressNow();
+    // Canal que já toca atrás da lista: só cresce, sem abrir outra conexão.
+    const same = previewing() && playing() === item && $('live-error').classList.contains('hidden');
+    if (previewing()) { videoPlayer.muted = false; if (!videoPlayer.volume) videoPlayer.volume = 1; }
     currentPlayingInfo = { item, episodeList: epList, currentIndex: curIdx };
     stopHero(); closeDetailsModal(false); $('person-credits-modal').classList.add('hidden');
-    playerModal.classList.remove('hidden');
-    openSource(item, resume); resetSubs(item);
+    playerModal.classList.remove('hidden', 'preview');
+    if (!same) { openSource(item, resume); resetSubs(item); }
     renderPlayerInfo(); renderPanel(); handlePlayerMouseMove();
     fillEpisodeList(item);
     clearInterval(saveProgressInterval);
@@ -103,20 +107,27 @@ function openSource(item, resume) {
         h.loadSource(item.url); h.attachMedia(videoPlayer);
     } else videoPlayer.src = item.url;
 }
-function stopStream() {
+// Para tudo e solta a conexão com o servidor.
+function closeStream() {
     saveProgressNow();
     currentPlayingInfo = null;
     clearInterval(saveProgressInterval); saveProgressInterval = null;
     setSleep(0); closePanel(); setBusy(false); showPlayerError('');
     if (hls) { hls.destroy(); hls = null; }
-    videoPlayer.pause(); videoPlayer.removeAttribute('src'); videoPlayer.load();
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    videoPlayer.pause(); videoPlayer.removeAttribute('src'); videoPlayer.load(); videoPlayer.muted = false;
     if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
-    playerModal.classList.add('hidden');
-    handleNavClick({ target: $(lastVisitedPage?.navId || 'nav-home'), preventDefault() {} });
+    playerModal.classList.add('hidden'); playerModal.classList.remove('preview');
+}
+function stopStream() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (isLive() && lastVisitedPage.navId === 'nav-live') { clearInterval(saveProgressInterval); setSleep(0); closePanel(); backToLive(); return; }
+    closeStream();
+    // Filmes, Séries e busca continuam onde estavam; o início atualiza "Continuar assistindo".
+    if (lastVisitedPage.navId === 'nav-home') { const at = $('main-scroll').scrollTop; buildHomeScreen(); $('main-scroll').scrollTop = at; }
 }
 function setBusy(on) { $('player-spinner').classList.toggle('hidden', !on); }
 function showPlayerError(text) {
+    if (previewing()) { setBusy(false); $('player-error-message').classList.add('hidden'); liveError(text); return; }
     const box = $('player-error-message');
     box.classList.toggle('hidden', !text);
     if (!text) return;
@@ -180,10 +191,9 @@ function renderNext(item) {
 }
 async function showNowPlaying(item) {
     try {
-        const list = (await xtreamApi(`action=get_short_epg&limit=2&stream_id=${item.stream_id}`)).epg_listings || [];
-        if (playing() !== item || !list.length) return;
-        const next = list[1] ? `. A seguir: ${decodeB64(list[1].title)}` : '';
-        $('player-sub').textContent = `Agora: ${decodeB64(list[0].title)}${next}`;
+        const { now, next } = await programsOf(item);
+        if (playing() !== item) return;
+        $('player-sub').textContent = [now && `Agora: ${now.title}`, next[0] && `A seguir: ${next[0].title}`].filter(Boolean).join('. ');
     } catch (e) {}
 }
 
@@ -227,8 +237,8 @@ function panelTabs() {
     tabs['Imagem'] = () => {
         const groups = [], levels = hls?.levels || [], versions = isLive() ? groupOf(item)?.versions || [] : [];
         if (versions.length > 1) {
-            const g = groupOf(item).name;
-            groups.push({ title: 'Qualidade', opts: versions.map((v, i) => { const n = v.name.toUpperCase().replace(g.toUpperCase(), '').replace(/[-|:[\]()]/g, ' ').trim(); return [n || (i ? `Opção ${i + 1}` : 'Padrão'), v === item || v.stream_id === item.stream_id, () => playStream(v)]; }) });
+            const g = groupOf(item);
+            groups.push({ title: 'Qualidade', opts: versions.map((v, i) => [versionLabel(g, v, i), v === item || v.stream_id === item.stream_id, () => playStream(v)]) });
         } else if (levels.length > 1) groups.push({ title: 'Qualidade', opts: [['Automática', hls.autoLevelEnabled, () => { hls.currentLevel = -1; }], ...levels.map((l, i) => [l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps`, !hls.autoLevelEnabled && hls.loadLevel === i, () => { hls.currentLevel = i; }]).reverse()] });
         groups.push({ title: 'Ajuste', line: true, opts: [['Inteira', 'contain'], ['Preencher', 'cover']].map(([n, v]) => [n, videoFit === v, () => setFit(v)]) });
         return groups;

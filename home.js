@@ -3,7 +3,7 @@ const ICONS = {
     search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21', back: 'M19 12H5M11 6l-6 6 6 6',
     vol: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5',
     full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
-    rew: 'M4 12a8 8 0 1 0 3-6.200M7 2v4h4', fwd: 'M20 12a8 8 0 1 1-3-6.200M17 2v4h-4', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10',
+    rew: 'M4 12a8 8 0 1 0 3-6.200M7 2v4h4', fwd: 'M20 12a8 8 0 1 1-3-6.200M17 2v4h-4', down: 'M6 9l6 6 6-6', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10',
     tune: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4', pip: 'M3 5h18v14H3zM12 12h6v4h-6z',
     next: 'M5 5l10 7-10 7zM19 5v14', prev: 'M19 5L9 12l10 7zM5 5v14', play: 'M6 3l15 9-15 9z', pause: 'M5 3h5v18H5zM14 3h5v18h-5z'
 };
@@ -61,6 +61,28 @@ function remaining(p) {
     const min = Math.max(1, Math.round((p.duration - p.currentTime) / 60));
     return min < 60 ? `Faltam ${min} min` : `Faltam ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
 }
+// Episódios e filmes vistos até o fim. "Continuar" guarda só os 20 últimos.
+const seenIds = () => { try { return JSON.parse(localStorage.getItem(getKey('vistos')) || '[]'); } catch (e) { return []; } };
+const isSeen = item => seenIds().includes(getStableItemId(item));
+function markSeen(item) {
+    const id = getStableItemId(item), ids = seenIds();
+    if (id && !ids.includes(id)) localStorage.setItem(getKey('vistos'), JSON.stringify([...ids, id].slice(-3000)));
+}
+
+// ---------- Minha lista ----------
+function paintFav(b) {
+    const on = isFav(b.dataset.fav);
+    b.innerHTML = ico(on ? 'check' : 'plus'); b.classList.toggle('is-fav', on);
+    b.setAttribute('aria-label', on ? 'Tirar da Minha lista' : 'Pôr na Minha lista');
+}
+function toggleFavorite(id) {
+    const item = getItemData(id);
+    if (!item || !currentProfile) return;
+    favorites = isFav(id) ? favorites.filter(f => getStableItemId(f) !== id) : [item, ...favorites].slice(0, 200);
+    localStorage.setItem(getKey('fav'), JSON.stringify(favorites));
+    document.querySelectorAll('[data-fav]').forEach(b => { if (b.dataset.fav === id) paintFav(b); });
+}
+
 function resumeItem(item) { playStream(item, [], -1, true); }
 
 // ---------- Imagem de fundo (TMDB) ----------
@@ -97,7 +119,7 @@ async function wideArt(img, item) {
 function buildHomeScreen() {
     lastVisitedPage = { navId: 'nav-home' };
     const hs = $('home-screen');
-    hs.classList.remove('hidden'); $('category-screen').classList.add('hidden');
+    showScreen('home-screen');
     hs.innerHTML = '';
     startHeroCarousel();
     const popM = availablePopularMovies.filter(allowed), popS = availablePopularSeries.filter(allowed);
@@ -116,18 +138,21 @@ function firstAllowed(list, n) {
     for (const i of list) { if (allowed(i)) out.push(i); if (out.length === n) break; }
     return out;
 }
-function addRow(parent, title, items, watching = false) {
-    if (!items.length) return;
+function addRow(parent, title, items, watching = false, seeAll = null) {
+    if (items.length) parent.appendChild(rowOf(title, items, watching, seeAll));
+}
+function rowOf(title, items, watching = false, seeAll = null, make = watching ? watchingCard : createCard) {
     const block = document.createElement('section');
     block.className = 'row-block';
-    block.innerHTML = `<h2 class="section-title">${esc(title)}</h2><div class="content-row-container"><button class="scroll-arrow left" aria-label="Voltar">‹</button><div class="content-row"></div><button class="scroll-arrow right" aria-label="Avançar">›</button></div>`;
+    block.innerHTML = `<div class="row-head"><h2 class="section-title">${esc(title)}</h2>${seeAll ? '<button class="see-all focusable">Ver tudo</button>' : ''}</div><div class="content-row-container"><button class="scroll-arrow left" aria-label="Voltar">‹</button><div class="content-row"></div><button class="scroll-arrow right" aria-label="Avançar">›</button></div>`;
     const row = block.querySelector('.content-row');
     const slide = dir => row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' });
     block.querySelector('.left').onclick = () => slide(-1);
     block.querySelector('.right').onclick = () => slide(1);
+    if (seeAll) block.querySelector('.see-all').onclick = seeAll;
     block.onmouseenter = () => block.classList.toggle('fits', row.scrollWidth <= row.clientWidth + 1);
-    items.forEach(i => row.appendChild(watching ? watchingCard(i) : createCard(i)));
-    parent.appendChild(block);
+    items.forEach(i => row.appendChild(make(i)));
+    return block;
 }
 function watchingCard({ item, progress }) {
     const c = document.createElement('div'), base = item.series || item;
@@ -140,14 +165,14 @@ function watchingCard({ item, progress }) {
     return c;
 }
 function createCard(item) {
-    const id = storeItemData(item), name = item.title || item.name, fav = isFav(id);
+    const id = storeItemData(item), name = item.title || item.name, channel = item.type === 'group';
     const c = document.createElement('div');
-    c.className = 'content-card'; c.dataset.itemId = id;
-    c.innerHTML = `<div class="aspect-[2/3] w-full relative overflow-hidden"><img alt="" class="w-full h-full object-cover" loading="lazy"><button class="card-fav ${fav ? 'is-fav' : ''}" aria-label="Minha lista"><i class="${fav ? 'fas' : 'far'} fa-heart"></i></button></div><div class="p-2"><h3 class="text-sm font-semibold text-center w-full truncate">${esc(name)}</h3></div>`;
-    setImg(c.querySelector('img'), posterOf(item));
+    c.className = 'content-card' + (channel ? ' channel' : ''); c.dataset.itemId = id;
+    c.innerHTML = `${channel ? logoOf(item) : '<div class="card-art"><img alt="" loading="lazy"></div>'}<button class="card-fav" tabindex="-1"></button><h3>${esc(name)}</h3>`;
+    if (!channel) setImg(c.querySelector('img'), posterOf(item));
     const f = c.querySelector('.card-fav');
-    f.dataset.itemId = id;
-    f.onclick = e => handleFavoriteClick(e, f);
+    f.dataset.fav = id; paintFav(f);
+    f.onclick = e => { e.stopPropagation(); toggleFavorite(id); };
     c.onclick = () => openFromCard(c, item);
     return c;
 }
@@ -166,6 +191,7 @@ function animateCover(src, from, to, radiusFrom, radiusTo) {
     return a.finished.then(() => d, () => d);
 }
 async function openFromCard(card, item) {
+    if (item.type === 'group') { openLiveChannel(item); return; }
     const img = card.querySelector('img');
     if (calmMotion.matches || !img?.src) { expandedCard = null; showDetails(item); return; }
     expandedCard = card;
@@ -190,14 +216,16 @@ function closeDetailsModal(animate = true) {
 // ---------- Destaque ----------
 let heroItems = [], heroIdx = 0;
 function stopHero() { clearInterval(heroInterval); heroInterval = null; }
-function startHeroCarousel() {
+function startHeroCarousel(kind = null) {
     stopHero();
     const seen = new Set();
     heroItems = [...featuredContent, ...availablePopularMovies, ...availablePopularSeries]
-        .filter(i => { const id = getStableItemId(i); if (!i.backdrop_path || !allowed(i) || seen.has(id)) return false; seen.add(id); return true; }).slice(0, 5);
+        .filter(i => { const id = getStableItemId(i); if (!i.backdrop_path || !allowed(i) || seen.has(id) || (kind && i.type !== kind)) return false; seen.add(id); return true; }).slice(0, 5);
     const has = heroItems.length > 0;
     $('hero-section').classList.toggle('hidden', !has);
-    $('home-screen').classList.toggle('over-hero', has); $('home-screen').classList.toggle('no-hero', !has);
+    $('hero-section').classList.toggle('short', !!kind);
+    const page = $(kind ? 'category-screen' : 'home-screen');
+    page.classList.toggle('over-hero', has); page.classList.toggle('no-hero', !has);
     if (!has) return;
     $('hero-dots').innerHTML = '';
     if (heroItems.length > 1) heroItems.forEach((item, i) => {
@@ -232,9 +260,7 @@ function showHero(i) {
         <div class="hero-actions"><button class="btn-primary pill" id="hero-play">${ico('play')}${esc(resumeLabel(item))}</button><button class="btn-glass pill" id="hero-info">Detalhes</button><button class="btn-glass pill round" id="hero-fav"></button></div>`;
     $('hero-play').onclick = () => item.type === 'series' ? watchSeries(item) : resumeItem(item);
     $('hero-info').onclick = () => { expandedCard = null; showDetails(item); };
-    const paintFav = () => { $('hero-fav').innerHTML = ico(isFav(id) ? 'check' : 'plus'); $('hero-fav').setAttribute('aria-label', isFav(id) ? 'Tirar da Minha lista' : 'Pôr na Minha lista'); };
-    paintFav();
-    $('hero-fav').onclick = () => { toggleFavorite(id); paintFav(); };
+    const f = $('hero-fav'); f.dataset.fav = id; paintFav(f); f.onclick = () => toggleFavorite(id);
     document.querySelectorAll('.hero-dot').forEach((d, n) => d.classList.toggle('active', n === i));
 }
 async function watchSeries(series) {
@@ -243,7 +269,7 @@ async function watchSeries(series) {
     loadingOverlay.classList.add('show');
     const eps = await loadEpisodes(series);
     loadingOverlay.classList.remove('show');
-    if (eps.length) playStream(eps[0], eps, 0, true); else showDetails(series);
+    if (eps.length) playStream(eps[0], eps, 0, true); else if (detailsModal.classList.contains('hidden')) showDetails(series);
 }
 
 // ---------- Topo ----------
@@ -258,7 +284,7 @@ function setupHome() {
     $('search-toggle').innerHTML = ico('search');
     $('search-toggle').onclick = () => {
         const open = pill.classList.toggle('searching');
-        if (open) bar.focus(); else if (bar.value) { bar.value = ''; handleSearch({ target: bar }); }
+        if (open) bar.focus(); else if (bar.value) { bar.value = ''; runSearch(); }
     };
     bar.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); bar.blur(); $('search-toggle').click(); } });
     $('profile-btn').onclick = e => { e.stopPropagation(); menu.classList.toggle('hidden'); };

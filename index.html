@@ -18,7 +18,6 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 
     <style>
@@ -145,17 +144,6 @@
         #search-bar { color: var(--text-1); outline: none; }
         #search-bar::placeholder { color: var(--text-2); }
 
-        /* ======= CATEGORY SELECTOR ======= */
-        #category-selector {
-            background: rgba(255,255,255,0.05); border: 1px solid var(--border-2);
-            padding: 0.45rem 2.2rem 0.45rem 0.8rem; border-radius: var(--radius);
-            color: var(--text-1); -webkit-appearance: none; appearance: none;
-            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22292.4%22 height=%22292.4%22%3E%3Cpath fill=%22%239BA3B5%22 d=%22M287 69.4a17.6 17.6 0 0 0-13-5.4H18.4c-5 0-9.3 1.8-12.9 5.4A17.6 17.6 0 0 0 0 82.2c0 5 1.8 9.3 5.4 12.9l128 127.9c3.6 3.6 7.8 5.4 12.8 5.4s9.2-1.8 12.8-5.4L287 95c3.5-3.5 5.4-7.8 5.4-12.8 0-5-1.9-9.2-5.4-12.8z%22/%3E%3C/svg%3E');
-            background-repeat: no-repeat; background-position: right 0.6rem top 50%; background-size: 0.6rem auto;
-            transition: all var(--t-fast); cursor: pointer; font-size: 0.8rem;
-        }
-        #category-selector:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(255,255,255,0.15); outline: none; }
-
         #hero-section { position: relative; }
         .hero-overlay, #hero-content, #hero-dots { position: absolute; }
         .hero-overlay { inset: 0; pointer-events: none; }
@@ -223,59 +211,7 @@
             content: ''; width: 3px; height: 1.1rem; background: var(--primary); border-radius: 2px;
         }
 
-        /* ======= DETAILS MODAL ======= */
         .modal-backdrop { transition: opacity var(--t-smooth); }
-        #details-modal-content {
-            width: 100%; height: 100%; background-size: cover; background-position: center top;
-            position: relative; color: white; transition: background-image var(--t-slow); overflow-y: auto;
-        }
-        #details-modal-content::before {
-            content:''; position: absolute; inset: 0;
-            background:
-                linear-gradient(to right, var(--bg-deep) 25%, transparent 65%),
-                linear-gradient(to top, var(--bg-deep) 12%, transparent 45%),
-                radial-gradient(ellipse at 10% 80%, rgba(255,255,255,0.05) 0%, transparent 50%);
-            z-index: 1;
-        }
-        .details-hero-info {
-            position: relative; z-index: 2; padding: 4rem; padding-top: 8rem;
-            width: 55%; max-width: 850px; min-height: 80vh;
-            display: flex; flex-direction: column; justify-content: center;
-        }
-        .secondary-details-container {
-            position: relative; z-index: 2; background: var(--bg-deep); padding: 2rem 4rem 4rem;
-        }
-
-        .seasons-selector, .versions-selector { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
-        .season-btn, .version-btn {
-            background: rgba(255,255,255,0.05); border: 1px solid var(--border-2);
-            color: var(--text-2); padding: 0.45rem 1.1rem; border-radius: 20px;
-            font-weight: 600; font-size: 0.8rem; transition: all var(--t-fast); cursor: pointer;
-        }
-        .season-btn:hover, .version-btn:hover { background: rgba(255,255,255,0.1); color: white; }
-        .season-btn.active {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dim));
-            border-color: var(--primary); color: white;
-            box-shadow: 0 0 12px rgba(255,255,255,0.3);
-        }
-
-        #episodes-list-container { display: flex; flex-direction: column; gap: 0.4rem; }
-        .episode-row {
-            display: flex; align-items: center; gap: 1rem;
-            background: rgba(255,255,255,0.02); border-radius: var(--radius);
-            padding: 0.6rem; cursor: pointer; border: 1px solid transparent;
-            transition: all var(--t-fast);
-        }
-        .episode-row:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); }
-        .episode-row-image { width: 130px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
-        .episode-row-info { flex: 1; min-width: 0; }
-        .episode-row-play { font-size: 1.1rem; color: var(--text-3); padding: 0.4rem; transition: color var(--t-fast); }
-        .episode-row:hover .episode-row-play { color: var(--primary); }
-
-        /* EPG */
-        .epg-container { max-height: 40vh; overflow-y: auto; }
-        .program-card { background: rgba(255,255,255,0.02); border-left: 3px solid var(--text-3); transition: all var(--t-fast); border-radius: 0 6px 6px 0; }
-        .program-card.current { background: rgba(255,255,255,0.08); border-left-color: var(--primary); }
 
         /* ======= PLAYER ======= */
         #player-modal { background: #000; cursor: none; }
@@ -291,35 +227,9 @@
         .player-vol input[type=range] { width: 0; opacity: 0; transition: width 0.3s, opacity 0.3s; accent-color: var(--primary); cursor: pointer; }
         .player-vol:hover input[type=range] { width: 70px; opacity: 1; }
 
-        /* ======= ACTORS ======= */
-        .actor-card { flex-shrink: 0; width: 120px; cursor: pointer; }
-        .actor-card img { width: 100%; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-2); transition: all var(--t-fast); }
-        .actor-card:hover img { border-color: var(--primary); box-shadow: 0 0 12px rgba(255,255,255,0.25); }
-
-        /* ======= PROFILES ======= */
-        #profile-screen { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; background: radial-gradient(ellipse at 50% 80%, rgba(255,255,255,0.05) 0%, transparent 55%); }
-        .profile-card-wrapper { display:flex; flex-direction:column; align-items:center; gap:0.5rem; }
-        .profile-card, .add-profile-card { width: 140px; text-align: center; }
-        .profile-card .profile-avatar-container { cursor: pointer; transition: transform var(--t-fast); }
-        .profile-card:hover .profile-avatar-container { transform: scale(1.05); }
-        .profile-avatar { width: 140px; height: 140px; background-size: cover; border: 3px solid transparent; border-radius: 12px; margin-bottom: 0.6rem; transition: all var(--t-fast); background-position: center; }
-        .profile-card:hover .profile-avatar { border-color: var(--primary); box-shadow: 0 0 18px rgba(255,255,255,0.35); }
-        .add-profile-icon { width: 140px; height: 140px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 2px dashed var(--border-2); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--text-3); transition: all var(--t-fast); cursor: pointer; }
-        .add-profile-card:hover .add-profile-icon { background: rgba(255,255,255,0.06); border-color: var(--primary); color: var(--primary); }
-        .profile-name { color: var(--text-2); font-weight: 500; font-size: 0.85rem; transition: color var(--t-fast); cursor: pointer; }
-        .profile-card:hover .profile-name { color: white; }
-        .edit-profile-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border-2); color: var(--text-3); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; transition: all var(--t-fast); cursor: pointer; font-size: 0.65rem; }
-        .profile-card-wrapper:hover .edit-profile-btn { background: var(--primary); color: #0b0b0e; border-color: var(--primary); }
-
-        /* Avatar modal */
-        #avatar-grid-container { max-height: 55vh; overflow-y: auto; padding-right: 6px; }
-        .avatar-category-title { font-size: 0.75rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin: 1.2rem 0 0.6rem; border-bottom: 1px solid var(--border-1); padding-bottom: 0.4rem; text-align: left; }
-        .avatar-option { width: 80px; height: 80px; background-size: cover; background-position: center; border-radius: 8px; border: 3px solid transparent; cursor: pointer; transition: all var(--t-fast); }
-        .avatar-option:hover { transform: scale(1.05); border-color: rgba(255,255,255,0.25); }
-        .avatar-option.selected { border-color: var(--primary); box-shadow: 0 0 12px rgba(255,255,255,0.4); }
-
         /* Clamp */
         .line-clamp-2 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+        .line-clamp-4 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; }
         .line-clamp-3 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; }
     </style>
     <link rel="stylesheet" href="cinema.css">
@@ -328,34 +238,30 @@
 
     <div id="loading-overlay"><div class="loader-ring"></div></div>
 
+    <div id="ambient"><img alt=""></div>
+
     <!-- LOGIN -->
-    <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center p-4" style="background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.07) 0%, transparent 50%);">
-        <div class="w-full max-w-md glass-strong rounded-2xl p-8 shadow-2xl anim-fade-up">
-            <div class="text-center mb-8">
-                <h1 class="text-4xl font-extrabold mb-1"><span style="color:var(--primary)">Flow</span><span style="color:var(--glow)">TV</span></h1>
-                <p style="color:var(--text-3)" class="text-sm">Sua experiência de streaming pessoal.</p>
-            </div>
-            <div class="flex mb-6 rounded-lg overflow-hidden" style="background:rgba(255,255,255,0.03)">
-                <button id="tab-m3u" class="flex-1 py-2.5 text-center font-semibold text-sm transition-all" style="background:var(--primary);color:#0b0b0e">URL M3U</button>
-                <button id="tab-xtream" class="flex-1 py-2.5 text-center font-semibold text-sm transition-all" style="color:var(--text-3)">Xtreme Codes</button>
-            </div>
-            <div id="form-m3u">
-                <div class="mb-4"><label class="block text-xs font-medium mb-1.5" style="color:var(--text-3)">Nome da Lista</label><input type="text" id="m3u-name" placeholder="Ex: Minha Lista" class="form-input"></div>
-                <div class="mb-6"><label class="block text-xs font-medium mb-1.5" style="color:var(--text-3)">URL M3U</label><input type="text" id="m3u-url" placeholder="http://exemplo.com/playlist.m3u" class="form-input"></div>
-                <button id="login-m3u-btn" class="btn-primary w-full py-3 text-sm"><span id="login-m3u-btn-text">Entrar com M3U</span></button>
-            </div>
-            <div id="form-xtream" class="hidden">
-                <div class="mb-4"><label class="block text-xs font-medium mb-1.5" style="color:var(--text-3)">Utilizador</label><input type="text" id="xtream-user" placeholder="seu_utilizador" class="form-input"></div>
-                <div class="mb-4"><label class="block text-xs font-medium mb-1.5" style="color:var(--text-3)">Senha</label><input type="password" id="xtream-pass" placeholder="sua_senha" class="form-input"></div>
-                <div class="mb-6"><label class="block text-xs font-medium mb-1.5" style="color:var(--text-3)">URL do Servidor</label><input type="text" id="xtream-url" placeholder="http://servidor.com:8080" class="form-input"></div>
-                <button id="login-xtream-btn" class="btn-primary w-full py-3 text-sm"><span id="login-xtream-btn-text">Entrar com Xtreme</span></button>
-            </div>
-            <p id="error-message" style="color:var(--accent-red)" class="text-center mt-4 text-sm"></p>
-        </div>
+    <div id="login-screen" class="outer hidden">
+        <form id="login-form" class="glass">
+            <h1>FlowTV</h1>
+            <p>Entre com os dados que o seu provedor mandou.</p>
+            <label for="xtream-url">Servidor ou link da lista</label>
+            <input type="text" id="xtream-url" placeholder="http://servidor.com:8080" class="form-input" autocomplete="off" spellcheck="false">
+            <label for="xtream-user">Usuário</label>
+            <input type="text" id="xtream-user" class="form-input" autocomplete="off" spellcheck="false">
+            <label for="xtream-pass">Senha</label>
+            <input type="password" id="xtream-pass" class="form-input" autocomplete="off">
+            <button type="submit" id="login-xtream-btn" class="btn-primary focusable">Entrar</button>
+            <p id="error-message" role="alert"></p>
+        </form>
     </div>
 
     <!-- PROFILES -->
-    <div id="profile-screen" class="hidden"><h1 class="text-3xl font-light mb-10">Quem está assistindo?</h1><div id="profiles-container" class="flex items-start gap-6"></div></div>
+    <div id="profile-screen" class="outer hidden">
+        <h1 id="profile-title">Quem está assistindo?</h1>
+        <div id="profiles-container"></div>
+        <button id="edit-profiles" class="btn-glass pill focusable">Editar perfis</button>
+    </div>
 
     <!-- MAIN APP -->
     <div id="main-app" class="hidden flex flex-col h-screen">
@@ -386,13 +292,35 @@
             </div>
             <div id="home-screen"></div>
             <div id="category-screen" class="hidden">
-                <div class="flex items-center justify-between mb-5">
-                    <h2 id="content-title" class="text-xl font-bold"></h2>
-                    <select id="category-selector" class="hidden"></select>
+                <div id="catalog-bar">
+                    <button id="catalog-back" class="glass focusable hidden" aria-label="Voltar"></button>
+                    <h2 id="content-title"></h2>
+                    <button id="category-btn" class="glass focusable hidden"></button>
                 </div>
-                <div id="content-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3"></div>
+                <div id="catalog-rows"></div>
+                <div id="content-grid"></div>
             </div>
         </main>
+        <section id="live-screen" class="hidden">
+            <p id="live-empty" class="empty-note hidden"></p>
+            <div id="live-panel" class="glass">
+                <button id="live-cat" class="focusable" aria-label="Escolher categoria de canais"></button>
+                <div id="live-list"></div>
+            </div>
+            <div id="live-info">
+                <div id="live-error" class="glass hidden" role="alert"><span></span><button class="btn-primary focusable">Tentar de novo</button></div>
+                <p id="live-kicker"></p>
+                <h2 id="live-title"></h2>
+                <p id="live-text" class="line-clamp-2"></p>
+                <ul id="live-next"></ul>
+                <div class="hero-actions">
+                    <button id="live-full" class="btn-primary pill focusable"></button>
+                    <div id="live-versions" class="glass"></div>
+                    <button id="live-mute" class="btn-glass pill focusable"></button>
+                    <button id="live-fav" class="btn-glass pill round focusable"></button>
+                </div>
+            </div>
+        </section>
     </div>
 
     <!-- PLAYER -->
@@ -429,61 +357,58 @@
     </div>
 
     <!-- MODALS -->
-    <div id="details-modal" class="hidden modal-backdrop fixed inset-0 z-40" style="background:rgba(8,8,10,0.97)"><div id="details-modal-content"></div></div>
-    <div id="person-credits-modal" class="hidden modal-backdrop fixed inset-0 z-50 p-6 overflow-y-auto" style="background:rgba(8,8,10,0.95);backdrop-filter:blur(8px)">
-        <div class="relative w-full max-w-6xl mx-auto glass-strong rounded-2xl p-5">
-            <button id="close-person-credits-btn" class="absolute top-3 right-3 btn-icon text-lg">&times;</button>
-            <h2 id="person-credits-title" class="text-xl font-bold mb-5"></h2>
-            <div id="person-credits-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"></div>
+    <div id="details-modal" class="hidden fixed inset-0 z-40"><div id="details-modal-content"></div></div>
+    <div id="person-credits-modal" class="hidden sheet-back">
+        <div class="sheet glass-strong wide">
+            <div class="sheet-head"><h3 id="person-credits-title"></h3><button id="close-person-credits-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
+            <div id="person-credits-grid"></div>
         </div>
     </div>
-    <div id="profile-modal" class="hidden modal-backdrop fixed inset-0 flex items-center justify-center z-50" style="background:rgba(8,8,10,0.8);backdrop-filter:blur(8px)">
-        <div class="glass-strong rounded-2xl p-7 text-left max-w-sm w-full anim-fade-up">
-            <h3 class="text-lg font-bold mb-5">Criar/Editar Perfil</h3>
-            <div class="mb-3.5"><label class="block text-xs font-medium mb-1" style="color:var(--text-3)">Nome</label><input type="text" id="profile-name-input" placeholder="Nome do perfil" class="form-input"></div>
-            <div class="mb-3.5"><button id="change-avatar-btn" class="btn-glass w-full text-sm py-2"><i class="fas fa-image mr-2"></i>Trocar Ícone</button></div>
-            <div class="mb-5 flex items-center"><input type="checkbox" id="profile-kids-checkbox" class="h-4 w-4 rounded" style="accent-color:var(--primary)"><label for="profile-kids-checkbox" class="ml-2 text-sm" style="color:var(--text-3)">Perfil infantil?</label></div>
-            <div class="flex justify-end gap-2.5"><button id="cancel-profile-btn" class="btn-glass py-2 px-4 text-sm">Cancelar</button><button id="save-profile-btn" class="btn-primary py-2 px-4 text-sm">Salvar</button></div>
+    <div id="cat-modal" class="hidden sheet-back">
+        <div class="sheet glass-strong wide">
+            <div class="sheet-head"><h3 id="cat-title"></h3><button id="close-cat-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
+            <div id="cat-list"></div>
         </div>
     </div>
-    <div id="avatar-modal" class="hidden modal-backdrop fixed inset-0 flex items-center justify-center z-50 p-4" style="background:rgba(8,8,10,0.95);backdrop-filter:blur(8px)">
-        <div class="glass-strong rounded-2xl p-5 w-full max-w-3xl text-center anim-fade-up">
-            <h3 class="text-lg font-bold mb-5">Escolha um Ícone</h3>
-            <div id="avatar-grid-container"><div id="avatar-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5"></div></div>
-            <div class="flex justify-end gap-2.5 mt-5"><button id="cancel-avatar-btn" class="btn-glass py-2 px-4 text-sm">Cancelar</button><button id="confirm-avatar-btn" class="btn-primary py-2 px-4 text-sm">Confirmar</button></div>
+    <div id="profile-modal" class="hidden sheet-back">
+        <form id="profile-form" class="sheet glass-strong">
+            <h3 id="profile-modal-title"></h3>
+            <button type="button" id="change-avatar-btn" class="focusable"><span id="profile-preview" class="profile-avatar"></span>Trocar imagem</button>
+            <label for="profile-name-input">Nome</label>
+            <input type="text" id="profile-name-input" class="form-input" maxlength="24" autocomplete="off">
+            <label class="check"><input type="checkbox" id="profile-kids-checkbox"><span>Perfil infantil<small>Mostra só as categorias infantis da sua lista.</small></span></label>
+            <p id="profile-error" role="alert"></p>
+            <div class="sheet-actions"><button type="button" id="cancel-profile-btn" class="btn-glass pill focusable">Cancelar</button><button type="submit" id="save-profile-btn" class="btn-primary pill focusable">Salvar</button></div>
+        </form>
+    </div>
+    <div id="avatar-modal" class="hidden sheet-back">
+        <div class="sheet glass-strong wide">
+            <div class="sheet-head"><h3>Escolha uma imagem</h3><button id="cancel-avatar-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
+            <div id="avatar-grid"></div>
         </div>
     </div>
 
-    <div id="config-modal" class="hidden modal-backdrop fixed inset-0 flex items-center justify-center z-50 p-4" style="background:rgba(8,8,10,0.8);backdrop-filter:blur(8px)">
-        <div class="glass-strong rounded-2xl p-7 text-left max-w-sm w-full anim-fade-up">
-            <div class="flex justify-between items-center mb-5">
-                <h3 class="text-lg font-bold">Configurações</h3>
-                <button id="close-config-btn" class="btn-icon text-lg">&times;</button>
-            </div>
-            <div class="mb-5 flex items-center justify-between p-3 rounded-lg" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-2)">
-                <span class="text-sm font-medium">Modo Imersivo (Tela Cheia)</span>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" id="fullscreen-toggle" class="sr-only peer">
-                    <div class="w-11 h-6 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all" style="background:rgba(255,255,255,0.1)"></div>
-                </label>
-            </div>
-            <style>
-                #fullscreen-toggle:checked ~ div { background-color: #34c759 !important; }
-            </style>
-            <p class="text-[10.5px] mb-4 text-center leading-relaxed" style="color:var(--text-3)">Ative o Modo Imersivo para uma experiência sem barra de título (Kiosk), ideal para usar com controle na TV. A opção será salva.</p>
-            <h4 class="text-base font-bold mb-1">Legendas da internet</h4>
-            <p class="text-sm mb-3 leading-relaxed" style="color:var(--text-2)">Crie uma conta grátis em opensubtitles.com e uma chave em API Consumers. Só com a chave são 5 downloads por dia. Com usuário e senha da conta, o limite sobe para 20.</p>
+    <div id="config-modal" class="hidden sheet-back">
+        <div class="sheet glass-strong">
+            <div class="sheet-head"><h3>Configurações</h3><button id="close-config-btn" class="sheet-close focusable" aria-label="Fechar"></button></div>
+            <label class="check"><input type="checkbox" id="fullscreen-toggle"><span>Abrir sempre em tela cheia<small>Bom para usar na TV com controle.</small></span></label>
+            <h4>Legendas da internet</h4>
+            <p>Crie uma conta grátis em opensubtitles.com e uma chave em API Consumers. Só com a chave são 5 downloads por dia. Com usuário e senha da conta, o limite sobe para 20.</p>
             <input type="password" id="subs-key" class="form-input mb-2.5" placeholder="Chave de API" aria-label="Chave de API" autocomplete="off">
             <input type="text" id="subs-user" class="form-input mb-2.5" placeholder="Usuário (opcional)" aria-label="Usuário do OpenSubtitles" autocomplete="off">
             <input type="password" id="subs-pass" class="form-input mb-3" placeholder="Senha (opcional)" aria-label="Senha do OpenSubtitles" autocomplete="off">
-            <button id="subs-save" class="btn-primary w-full py-2.5 text-sm">Salvar legendas</button>
-            <p id="subs-message" class="text-sm mt-3 text-center" role="status"></p>
+            <button id="subs-save" class="btn-primary focusable">Salvar legendas</button>
+            <p id="subs-message" role="status"></p>
         </div>
     </div>
 
     <script src="home.js"></script>
     <script src="player.js"></script>
     <script src="subtitles.js"></script>
+    <script src="catalog.js"></script>
+    <script src="live.js"></script>
+    <script src="details.js"></script>
+    <script src="people.js"></script>
     <script>
     // ==============================================================================
     // CONSTANTS
@@ -493,17 +418,6 @@
     const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     const FALLBACK_POSTER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23232328'/%3E%3Cstop offset='1' stop-color='%23111114'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='200' y='285' text-anchor='middle' fill='%238a8a94' font-family='Inter,sans-serif' font-size='34' font-weight='800'%3EFlow%3C/text%3E%3Ctext x='200' y='325' text-anchor='middle' fill='%238a8a94' font-family='Inter,sans-serif' font-size='34' font-weight='300'%3ETV%3C/text%3E%3C/svg%3E";
     const FALLBACK_STILL = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 169'%3E%3Crect width='300' height='169' fill='%23232328'/%3E%3Ctext x='150' y='90' text-anchor='middle' fill='%238a8a94' font-family='Inter' font-size='13'%3EFlowTV%3C/text%3E%3C/svg%3E";
-    const DEFAULT_AVATARS = [
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230077FF"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%2300D4FF"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%2300E676"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23FFB800"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23FF3D71"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%236f42c1"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23e91e8c"/></svg>',
-        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%2320c997"/></svg>'
-    ];
-
     // DOM
     const $ = id => document.getElementById(id);
     const loginScreen=$('login-screen'), profileScreen=$('profile-screen'), mainApp=$('main-app');
@@ -542,15 +456,11 @@
     function storeItemData(item) { const id=getStableItemId(item); if(id&&!itemDataStore.has(id)) itemDataStore.set(id,item); return id; }
     function getItemData(id) { return itemDataStore.get(id); }
 
-    function handleClick(el) { const item=getItemData(el.dataset.itemId); if(item) showDetails(item); }
-    function handleResumeClick(el) { const item=getItemData(el.dataset.itemId); if(item) resumeItem(item); }
-    function handlePlayVersionClick(el) { const item=getItemData(el.dataset.itemId); if(item) playStream(item); }
-    function handleFavoriteClick(ev,el) { ev.stopPropagation(); toggleFavorite(el.dataset.itemId); }
 
     // ==============================================================================
     // INIT
     // ==============================================================================
-    document.addEventListener('DOMContentLoaded', () => { checkSavedLogin(); setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); initGamepad(); initConfig(); });
+    document.addEventListener('DOMContentLoaded', () => { setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); setupLive(); setupPeople(); initGamepad(); initConfig(); checkSavedLogin(); });
 
     async function initConfig() {
         if (window.electronAPI) {
@@ -560,10 +470,6 @@
     }
 
     function setupEventListeners() {
-        $('tab-m3u').onclick = switchLoginTab;
-        $('tab-xtream').onclick = switchLoginTab;
-        $('login-m3u-btn').onclick = processM3uLogin;
-        $('login-xtream-btn').onclick = processXtreamLogin;
         $('config-btn').onclick = openConfig;
         $('close-config-btn').onclick = closeConfig;
         $('fullscreen-toggle').onchange = (e) => {
@@ -576,13 +482,9 @@
         document.querySelectorAll('.nav-link').forEach(l => l.addEventListener('click', handleNavClick));
         $('search-bar').addEventListener('input', handleSearch);
         $('close-person-credits-btn').onclick = closePersonCreditsModal;
-        $('cancel-profile-btn').onclick = closeProfileModal;
-        $('save-profile-btn').onclick = saveProfile;
-        $('change-avatar-btn').onclick = showAvatarModal;
-        $('cancel-avatar-btn').onclick = closeAvatarModal;
-        $('confirm-avatar-btn').onclick = confirmAvatarSelection;
-        $('switch-profile-btn').onclick = switchProfile;
-        $('logout-btn').onclick = logout;
+        $('close-cat-btn').onclick = closeCategories;
+        document.querySelectorAll('.sheet-close').forEach(b => { b.innerHTML = ico('close'); });
+        $('catalog-back').innerHTML = ico('back');
         document.addEventListener('keydown', handleKeyDown);
     }
 
@@ -612,11 +514,11 @@
     }
 
     function getFocusables() {
-        const sel = '.content-card, .nav-link, .btn-primary, .btn-glass, .btn-icon, .season-btn, .version-btn, .episode-row, .hero-dot, .actor-card, .next-item, .panel-item, .focusable';
+        const sel = '.content-card, .nav-link, .btn-primary, .btn-glass, .hero-dot, .next-item, .panel-item, .focusable';
         const open = el => el && !el.classList.contains('hidden');
         // Só a camada de cima recebe o foco.
         const root = open(configModal) ? configModal : playerOpen() ? (panelOpen() ? $('player-panel') : playerModal)
-            : [$('person-credits-modal'), configModal, detailsModal, $('profile-menu')].find(open) || mainApp;
+            : [avatarModal, profileModal, $('person-credits-modal'), $('cat-modal'), detailsModal, $('profile-menu'), profileScreen, loginScreen].find(open) || mainApp;
         return [...root.querySelectorAll(sel)].filter(el => el.getClientRects().length);
     }
 
@@ -641,6 +543,7 @@
 
     function setFocus(el) {
         if(focusedElement) focusedElement.classList.remove('gp-focus');
+        if(document.activeElement!==document.body) document.activeElement?.blur();
         focusedElement=el;
         el.classList.add('gp-focus');
         el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
@@ -649,9 +552,13 @@
     function handleBack() {
         if(!configModal.classList.contains('hidden')) closeConfig();
         else if(playerOpen()) { if(panelOpen()) closePanel(); else stopStream(); }
+        else if(!avatarModal.classList.contains('hidden')) closeAvatarModal();
+        else if(!profileModal.classList.contains('hidden')) closeProfileModal();
+        else if(!$('cat-modal').classList.contains('hidden')) closeCategories();
         else if(!$('person-credits-modal').classList.contains('hidden')) closePersonCreditsModal();
         else if(!detailsModal.classList.contains('hidden')) closeDetailsModal();
-        else $('profile-menu').classList.add('hidden');
+        else if(!$('profile-menu').classList.contains('hidden')) $('profile-menu').classList.add('hidden');
+        else if(!$('catalog-back').classList.contains('hidden')&&!mainApp.classList.contains('hidden')&&!$('category-screen').classList.contains('hidden')) $('catalog-back').click();
     }
 
     function handleKeyDown(e) {
@@ -660,7 +567,9 @@
         // Player keyboard controls
         if(playerOpen()) { handlePlayerKey(e); return; }
         // Arrow key navigation (same as gamepad)
-        if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
+        if(e.target.tagName==='INPUT') { if(e.key==='Escape') handleBack(); return; }
+        // Quem navega com Tab usa o Enter do próprio botão.
+        if(e.key==='Enter'&&document.activeElement?.matches('button, a')) return;
         const dirs = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
         if(dirs[e.key]) { e.preventDefault(); document.body.classList.add('gamepad-mode'); navigateFocus(dirs[e.key]); }
         else if(e.key==='Enter') { e.preventDefault(); activateFocused(); }
@@ -670,63 +579,12 @@
     // ==============================================================================
     // LOGIN
     // ==============================================================================
-    async function checkSavedLogin() {
-        const saved=localStorage.getItem('flowTvLogin');
-        if(saved) {
-            const {type,details}=JSON.parse(saved);
-            if(type==='xtream') { $('xtream-user').value=details.user; $('xtream-pass').value=details.pass; $('xtream-url').value=details.serverUrl; await processXtreamLogin(); }
-            else if(type==='m3u') { $('m3u-url').value=details.url; await processM3uLogin(); }
-        } else { loginScreen.style.display='flex'; }
-    }
-
-    function switchLoginTab(e) {
-        const isM3u=e.target.id==='tab-m3u';
-        $('form-m3u').classList.toggle('hidden',!isM3u);
-        $('form-xtream').classList.toggle('hidden',isM3u);
-        const m=$('tab-m3u'), x=$('tab-xtream');
-        m.style.background=isM3u?'var(--primary)':'transparent'; m.style.color=isM3u?'#0b0b0e':'var(--text-3)';
-        x.style.background=!isM3u?'var(--primary)':'transparent'; x.style.color=!isM3u?'#0b0b0e':'var(--text-3)';
-    }
-
-    async function processM3uLogin() { alert('Login com M3U ainda não implementado.'); }
-
     function cleanTitleForMatching(title) {
         if(typeof title!=='string') return '';
         return title.toLowerCase().replace(/\((\d{4})\)/,'').replace(/\[.*?\]|\(.*?\)/g,'').replace(/\b(4k|uhd|fhd|hd|sd|dublado|legendado|dub|leg)\b/g,'').replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,' ').replace(/\s+/g,' ').trim();
     }
 
-    async function processXtreamLogin() {
-        const loginBtn=$('login-xtream-btn'), btnText=$('login-xtream-btn-text'), errorMsg=$('error-message');
-        const user=$('xtream-user').value, pass=$('xtream-pass').value;
-        let serverUrl=$('xtream-url').value;
-        if(!user||!pass||!serverUrl) { errorMsg.textContent="Preencha todos os campos."; return; }
-        if(serverUrl.endsWith('/')) serverUrl=serverUrl.slice(0,-1);
-        xtreamCredentials={user,pass,serverUrl};
-        errorMsg.textContent=''; loginBtn.disabled=true; loginBtn.classList.add('button-loading'); btnText.textContent='Autenticando...';
-        try {
-            const authRes=await fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}`);
-            if(!authRes.ok) throw new Error('Falha ao contactar o servidor.');
-            const authData=await authRes.json();
-            if(Number(authData.user_info?.auth)!==1) { localStorage.removeItem('flowTvLogin'); throw new Error('Usuário ou senha inválidos.'); }
-            currentAccountKey=`xtream_${serverUrl}_${user}`;
-            localStorage.setItem('flowTvLogin',JSON.stringify({type:'xtream',details:xtreamCredentials}));
-
-            // Try cache
-            const cacheKey=`cache_${currentAccountKey}`;
-            const cached=localStorage.getItem(cacheKey);
-            if(cached) { try { const c=JSON.parse(cached); Object.assign(window,{allMovies:c.allMovies||[],allSeries:c.allSeries||[],allLive:c.allLive||[],movieCategories:c.movieCategories||[],seriesCategories:c.seriesCategories||[],liveCategories:c.liveCategories||[],availablePopularMovies:c.availablePopularMovies||[],availablePopularSeries:c.availablePopularSeries||[],featuredContent:c.featuredContent||[]}); allMovies=c.allMovies||[];allSeries=c.allSeries||[];allLive=c.allLive||[];movieCategories=c.movieCategories||[];seriesCategories=c.seriesCategories||[];liveCategories=c.liveCategories||[];availablePopularMovies=c.availablePopularMovies||[];availablePopularSeries=c.availablePopularSeries||[];featuredContent=c.featuredContent||[]; } catch(e){} }
-
-            btnText.textContent='Carregando...';
-            await fetchContent(cacheKey);
-            loginScreen.style.display='none'; showProfileScreen();
-        } catch(err) {
-            console.error("Login error:",err);
-            errorMsg.textContent=err instanceof TypeError?'Não consegui falar com o servidor. Seus dados continuam salvos, tente de novo.':`Erro: ${err.message}`;
-            loginScreen.style.display='flex'; switchLoginTab({target:$('tab-xtream')});
-        } finally { loginBtn.disabled=false; loginBtn.classList.remove('button-loading'); btnText.textContent='Entrar com Xtreme'; }
-    }
-
-    async function fetchContent(cacheKey) {
+    async function fetchContent() {
         const {user,pass,serverUrl}=xtreamCredentials;
         const [vod,ser,live,popM,popS,vodCat,serCat,livCat,nowP] = await Promise.all([
             fetch(`${serverUrl}/player_api.php?username=${user}&password=${pass}&action=get_vod_streams`).then(r=>r.json()).catch(()=>[]),
@@ -745,49 +603,23 @@
         allLive=groupLiveChannels(mapped);
         movieCategories=Array.isArray(vodCat)?vodCat:[]; seriesCategories=Array.isArray(serCat)?serCat:[]; liveCategories=Array.isArray(livCat)?livCat:[];
 
-        const findMatch=(tmdb,list)=>{const t=cleanTitleForMatching(tmdb.title||tmdb.name);let best=null;for(const l of list){if(cleanTitleForMatching(l.name)===t){if(!best)best=l;}}return best;};
+        const findMatch=(tmdb,list)=>findByTitle(list,tmdb.title||tmdb.name);
         availablePopularMovies=(popM.results||[]).map(t=>{const f=findMatch(t,allMovies);return f?{...f,...t,name:f.name,url:f.url}:null;}).filter(Boolean);
         availablePopularSeries=(popS.results||[]).map(t=>{const f=findMatch(t,allSeries);return f?{...f,...t,name:f.name,series_id:f.series_id}:null;}).filter(Boolean);
         featuredContent=(nowP.results||[]).map(t=>{const f=findMatch(t,allMovies);return f?{...f,...t,name:f.name,url:f.url}:null;}).filter(Boolean).slice(0,5);
-        try{localStorage.setItem(cacheKey,JSON.stringify({allMovies:allMovies.slice(0,500),allSeries:allSeries.slice(0,500),allLive:allLive.slice(0,200),movieCategories,seriesCategories,liveCategories,availablePopularMovies,availablePopularSeries,featuredContent}));}catch(e){}
+        // O cache antigo da lista nunca era aproveitado e ocupava o espaço dos perfis.
+        localStorage.removeItem(`cache_${currentAccountKey}`);
     }
-
-    function logout() { localStorage.removeItem('flowTvLogin'); window.location.reload(); }
-
-    // ==============================================================================
-    // PROFILES
-    // ==============================================================================
-    function showProfileScreen() {
-        loginScreen.style.display='none'; mainApp.classList.add('hidden'); profileScreen.style.display='flex';
-        profiles=JSON.parse(localStorage.getItem(`profiles_${currentAccountKey}`)||'[]');
-        const c=$('profiles-container'); c.innerHTML='';
-        profiles.forEach((p,i)=>{
-            const w=document.createElement('div');w.className='profile-card-wrapper anim-fade-up';w.style.animationDelay=`${i*0.08}s`;
-            w.innerHTML=`<div class="profile-card"><div class="profile-avatar-container" onclick="selectProfile(${p.id})"><div class="profile-avatar" style="background-image:url('${p.avatar}')"></div><p class="profile-name">${p.name}</p></div></div>`;
-            const eb=document.createElement('button');eb.className='edit-profile-btn';eb.innerHTML='<i class="fas fa-pencil-alt" style="font-size:0.6rem"></i>';eb.onclick=()=>showProfileModal(p);
-            w.appendChild(eb); c.appendChild(w);
-        });
-        if(profiles.length<MAX_PROFILES){const a=document.createElement('div');a.className='add-profile-card anim-fade-up';a.style.animationDelay=`${profiles.length*0.08}s`;a.innerHTML='<div class="add-profile-icon"><i class="fas fa-plus"></i></div><p class="profile-name">Adicionar</p>';a.onclick=()=>showProfileModal();c.appendChild(a);}
-    }
-    function selectProfile(id){currentProfile=profiles.find(p=>p.id===id);if(currentProfile){profileScreen.style.display='none';mainApp.classList.remove('hidden');$('current-profile-name').textContent=currentProfile.name;$('profile-btn').textContent=currentProfile.name.charAt(0).toUpperCase();loadProfileData();buildHomeScreen();}}
-    function switchProfile(){stopHero();mainApp.classList.add('hidden');profileScreen.style.display='flex';currentProfile=null;continueWatching=[];watchedHistory=[];favorites=[];}
-    function showProfileModal(p=null){editingProfile=p;selectedAvatarUrl=p?p.avatar:null;profileModal.querySelector('h3').textContent=p?'Editar Perfil':'Novo Perfil';$('profile-name-input').value=p?p.name:'';$('profile-kids-checkbox').checked=p?p.isKids:false;profileModal.classList.remove('hidden');}
-    function closeProfileModal(){profileModal.classList.add('hidden');editingProfile=null;selectedAvatarUrl=null;}
-    function saveProfile(){const name=$('profile-name-input').value.trim();if(!name){alert('Nome vazio.');return;}if(!selectedAvatarUrl&&!editingProfile){alert('Escolha um ícone.');showAvatarModal();return;}const isKids=$('profile-kids-checkbox').checked;if(editingProfile){editingProfile.name=name;editingProfile.isKids=isKids;if(selectedAvatarUrl)editingProfile.avatar=selectedAvatarUrl;}else{profiles.push({id:Date.now(),name,isKids,avatar:selectedAvatarUrl});}localStorage.setItem(`profiles_${currentAccountKey}`,JSON.stringify(profiles));closeProfileModal();showProfileScreen();}
-    async function showAvatarModal(){profileModal.classList.add('hidden');const g=$('avatar-grid');g.innerHTML='<div class="col-span-full flex justify-center py-6"><div class="loader-ring"></div></div>';avatarModal.classList.remove('hidden');const addCat=(title,urls)=>{const t=document.createElement('h4');t.className='col-span-full avatar-category-title';t.textContent=title;g.appendChild(t);urls.forEach(u=>{if(!u)return;const d=document.createElement('div');d.className='avatar-option';d.style.backgroundImage=`url('${u}')`;if(u===selectedAvatarUrl)d.classList.add('selected');d.onclick=()=>{document.querySelectorAll('.avatar-option').forEach(e=>e.classList.remove('selected'));d.classList.add('selected');selectedAvatarUrl=u;};g.appendChild(d);});};g.innerHTML='';addCat('Clássicos',DEFAULT_AVATARS);try{const r=await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&with_genres=16&sort_by=popularity.desc&language=pt-BR`).then(r=>r.json());if(r.results)addCat('Animações',r.results.slice(0,8).map(i=>i.poster_path?`https://image.tmdb.org/t/p/w185${i.poster_path}`:null));if(availablePopularSeries.length>0)addCat('Séries',availablePopularSeries.slice(0,8).map(i=>i.poster_path?`https://image.tmdb.org/t/p/w185${i.poster_path}`:null));}catch(e){}}
-    function closeAvatarModal(){avatarModal.classList.add('hidden');profileModal.classList.remove('hidden');}
-    function confirmAvatarSelection(){if(!selectedAvatarUrl){alert('Selecione um ícone.');return;}avatarModal.classList.add('hidden');profileModal.classList.remove('hidden');}
 
     // ==============================================================================
     // STORAGE
     // ==============================================================================
     function getKey(base){return currentProfile?`${base}_${currentAccountKey}_${currentProfile.id}`:null;}
     function loadProfileData(){continueWatching=JSON.parse(localStorage.getItem(getKey('cw'))||'[]');watchedHistory=JSON.parse(localStorage.getItem(getKey('wh'))||'[]');favorites=JSON.parse(localStorage.getItem(getKey('fav'))||'[]');}
-    function saveCW(item,time,dur){if(!currentProfile)return;const k=getKey('cw'),id=getStableItemId(item);continueWatching=continueWatching.filter(c=>c&&c.item&&getStableItemId(c.item)!==id);continueWatching.unshift({item,progress:{currentTime:time,duration:dur}});if(continueWatching.length>20)continueWatching=continueWatching.slice(0,20);localStorage.setItem(k,JSON.stringify(continueWatching));}
+    function saveCW(item,time,dur){if(!currentProfile)return;if(dur>0&&time>=dur*0.95)markSeen(item);const k=getKey('cw'),id=getStableItemId(item);continueWatching=continueWatching.filter(c=>c&&c.item&&getStableItemId(c.item)!==id);continueWatching.unshift({item,progress:{currentTime:time,duration:dur}});if(continueWatching.length>20)continueWatching=continueWatching.slice(0,20);localStorage.setItem(k,JSON.stringify(continueWatching));}
     function saveWH(item){if(!currentProfile||item.type==='live'||item.type==='group')return;const k=getKey('wh'),id=getStableItemId(item);if(!watchedHistory.some(w=>getStableItemId(w)===id)){watchedHistory.unshift({...item,timestamp:Date.now()});if(watchedHistory.length>100)watchedHistory=watchedHistory.slice(0,100);localStorage.setItem(k,JSON.stringify(watchedHistory));}}
 
     // FAVORITES
-    function toggleFavorite(itemId){const item=getItemData(itemId);if(!item||!currentProfile)return;const i=favorites.findIndex(f=>getStableItemId(f)===itemId);if(i>-1)favorites.splice(i,1);else{favorites.unshift(item);if(favorites.length>50)favorites=favorites.slice(0,50);}localStorage.setItem(getKey('fav'),JSON.stringify(favorites));document.querySelectorAll(`.card-fav[data-item-id="${itemId}"]`).forEach(b=>{b.classList.toggle('is-fav');b.querySelector('i').className=b.classList.contains('is-fav')?'fas fa-heart':'far fa-heart';});const db=$('detail-fav-btn');if(db&&db.dataset.itemId===itemId){const fav=isFav(itemId);db.innerHTML=fav?'<i class="fas fa-heart mr-2"></i>Na Lista':'<i class="far fa-heart mr-2"></i>Minha Lista';}}
     function isFav(id){return favorites.some(f=>getStableItemId(f)===id);}
 
     // ==============================================================================
@@ -799,142 +631,9 @@
     // ==============================================================================
     // UI RENDERING
     // ==============================================================================
-    let gridObserver=null;
-    function displayGrid(items){
-        const g=$('content-grid');g.innerHTML='';$('main-scroll').scrollTop=0;gridObserver?.disconnect();
-        if(!items.length){g.innerHTML=`<p class="col-span-full text-center py-10 text-sm" style="color:var(--text-3)">Nenhum item encontrado.</p>`;return;}
-        // Desenha aos poucos: listas de IPTV passam de 20 mil itens.
-        let done=0;const end=document.createElement('div');end.className='col-span-full';end.style.height='1px';
-        const more=()=>{const f=document.createDocumentFragment();items.slice(done,done+60).forEach(i=>f.appendChild(createCard(i)));done+=60;g.insertBefore(f,end);if(done>=items.length){gridObserver.disconnect();end.remove();}};
-        g.appendChild(end);
-        gridObserver?.disconnect();
-        gridObserver=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){more();if(end.isConnected){gridObserver.unobserve(end);gridObserver.observe(end);}}},{root:$('main-scroll'),rootMargin:'900px'});
-        gridObserver.observe(end);
-    }
-
-    function handleNavClick(e){
-        e.preventDefault();
-        document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
-        e.target.classList.add('active');
-        const id=e.target.id;
-        if(id==='nav-home'){buildHomeScreen();return;}
-        $('hero-section').classList.add('hidden');
-        stopHero();
-        $('home-screen').classList.add('hidden');
-        $('category-screen').classList.remove('hidden');
-        let title='',cats=[];
-        if(id==='nav-movies'){currentContentList=allMovies;title='Filmes';cats=movieCategories;}
-        else if(id==='nav-series'){currentContentList=allSeries;title='Séries';cats=seriesCategories;}
-        else if(id==='nav-live'){currentContentList=allLive;title='Ao Vivo';cats=liveCategories;}
-        lastVisitedPage={navId:id};
-        currentContentList=currentContentList.filter(allowed);
-        $('content-title').textContent=title;
-        populateCats(cats);
-        displayGrid(currentContentList);
-    }
-
-    function populateCats(cats){
-        const sel=$('category-selector');
-        if(!cats||!cats.length){sel.classList.add('hidden');return;}
-        let display=cats;
-        if(currentProfile?.isKids) display=cats.filter(isKidsCategory);
-        if(!display.length){sel.classList.add('hidden');return;}
-        sel.classList.remove('hidden');
-        sel.innerHTML='<option value="all">Todas as Categorias</option>';
-        display.forEach(c=>{const o=document.createElement('option');o.value=c.category_id;o.textContent=c.category_name;sel.appendChild(o);});
-        sel.value='all';
-        sel.onchange=e=>{const v=e.target.value;displayGrid(v==='all'?currentContentList:currentContentList.filter(i=>String(i.category_id)===v));};
-    }
-
-    function handleSearch(e){
-        const s=e.target.value.toLowerCase();
-        $('hero-section').classList.add('hidden');stopHero();
-        $('home-screen').classList.add('hidden');$('category-screen').classList.remove('hidden');$('category-selector').classList.add('hidden');
-        if(s.length>2){lastVisitedPage={navId:null};displayGrid([...allMovies,...allSeries,...allLive].filter(i=>allowed(i)&&i.name.toLowerCase().includes(s)));$('content-title').textContent=`"${s}"`;}
-        else{handleNavClick({target:document.querySelector('.nav-link.active'),preventDefault:()=>{}});}
-    }
-
     const GENRE_MAP={28:'Ação',12:'Aventura',16:'Animação',35:'Comédia',80:'Crime',99:'Documentário',18:'Drama',10751:'Família',14:'Fantasia',36:'História',27:'Terror',10402:'Música',9648:'Mistério',10749:'Romance',878:'Ficção',10770:'TV',53:'Thriller',10752:'Guerra',37:'Faroeste'};
     function getGenreName(id){return GENRE_MAP[id]||'';}
 
-    // ==============================================================================
-    // DETAILS & MODALS
-    // ==============================================================================
-    async function searchTMDB(type,title,year,lang='pt-BR'){
-        const lp=lang?`&language=${lang}`:'';const yp=year?(type==='movie'?`&year=${year}`:`&first_air_date_year=${year}`):'';
-        const sr=await fetch(`https://api.themoviedb.org/3/search/${type}?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(title)}${lp}${yp}`);
-        if(!sr.ok)return null;const sd=await sr.json();if(!sd.results?.length)return null;
-        const lev=(a,b)=>{if(!a.length)return b.length;if(!b.length)return a.length;const m=Array(b.length+1).fill(null).map(()=>Array(a.length+1).fill(null));for(let i=0;i<=a.length;i++)m[0][i]=i;for(let j=0;j<=b.length;j++)m[j][0]=j;for(let j=1;j<=b.length;j++)for(let i=1;i<=a.length;i++){const ind=a[i-1]===b[j-1]?0:1;m[j][i]=Math.min(m[j][i-1]+1,m[j-1][i]+1,m[j-1][i-1]+ind);}return 1-(m[b.length][a.length]/Math.max(a.length,b.length));};
-        const nt=title.toLowerCase();let best=sd.results.reduce((b,c)=>{const s=lev(nt,(c.title||c.name).toLowerCase());return s>b.score?{score:s,result:c}:b;},{score:-1,result:null}).result||sd.results[0];
-        const dr=await fetch(`https://api.themoviedb.org/3/${type}/${best.id}?api_key=${TMDB_API_KEY}${lp}&append_to_response=credits,recommendations,images`);
-        if(!dr.ok)return null;const dd=await dr.json();dd.media_type_found=type;return dd;
-    }
-
-    async function showDetails(item){
-        const dc=$('details-modal-content');
-        detailsModal.classList.remove('hidden');detailsModal.style.display='block';
-        dc.innerHTML='<div class="w-full h-full flex items-center justify-center"><div class="loader-ring"></div></div>';dc.style.backgroundImage='';
-        try{
-            if(item.type==='group'){dc.innerHTML=await buildLiveHTML(item);$('close-details-btn').onclick=closeDetailsModal;return;}
-            let det=null;
-            if(item.id&&(item.type==='movie'||item.type==='series')){
-                const t=item.media_type==='tv'||item.type==='series'?'tv':'movie';
-                try{const r=await fetch(`https://api.themoviedb.org/3/${t}/${item.id}?api_key=${TMDB_API_KEY}&language=pt-BR&append_to_response=credits,recommendations,images`);if(r.ok){let d=await r.json();if(!d.overview){const r2=await fetch(`https://api.themoviedb.org/3/${t}/${item.id}?api_key=${TMDB_API_KEY}&append_to_response=credits,recommendations,images`);if(r2.ok){const d2=await r2.json();d={...d2,...d};}}det=d;det.media_type_found=t;}}catch(e){det=null;}
-            }
-            if(!det){let ct=item.name,yr=null;const ym=ct.match(/\((\d{4})\)$/);if(ym){yr=ym[1];ct=ct.replace(ym[0],'').trim();}ct=ct.replace(/\[.*?\]|\(.*?\)|\bHD\b|\bFHD\b|\bDUAL\b|\bLEG\b|\b4K\b/gi,'').trim();let tp=item.type==='series'?'tv':'movie';det=await searchTMDB(tp,ct,yr,'pt-BR')||await searchTMDB(tp==='movie'?'tv':'movie',ct,yr,'pt-BR');if(det&&!det.overview){const de=await searchTMDB(det.media_type_found||tp,ct,yr,null);if(de)det={...det,...de,title:det.title||de.title,name:det.name||de.name};}}
-
-            let title=item.name,overview='Sinopse não disponível.',year='',rating='';
-            if(det){title=det.title||det.name||item.name;overview=det.overview||'Sinopse indisponível.';const mt=det.media_type_found||(item.type==='series'?'tv':'movie');const rd=mt==='movie'?det.release_date:det.first_air_date;year=rd?new Date(rd).getFullYear():'';rating=det.vote_average?det.vote_average.toFixed(1):'';}
-            const bg=det?.backdrop_path?`https://image.tmdb.org/t/p/original${det.backdrop_path}`:'';dc.style.backgroundImage=`url('${bg}')`;
-            const logo=det?.images?.logos?.find(l=>l.iso_639_1==='pt'||l.iso_639_1==='en');
-            const titleH=logo?`<img src="https://image.tmdb.org/t/p/w500${logo.file_path}" alt="${title}" class="max-w-md max-h-32 object-contain mb-5">`:`<h2 class="text-4xl lg:text-5xl font-extrabold mb-5" style="text-shadow:0 3px 25px rgba(0,0,0,0.5)">${title}</h2>`;
-            let sec2='';
-            {const cast=buildCastHTML(det?.credits?.cast);const recs=buildRecsHTML('Recomendações',det?.recommendations?.results);let serH='';if(item.type==='series'){try{const si=await fetch(`${xtreamCredentials.serverUrl}/player_api.php?username=${xtreamCredentials.user}&password=${xtreamCredentials.pass}&action=get_series_info&series_id=${item.series_id}`);if(si.ok)serH=await buildSeriesHTML(await si.json(),item,det?.media_type_found==='movie'?null:det?.id);}catch(e){}}if(cast||recs||serH)sec2=`<div class="secondary-details-container">${cast}${recs}${serH}</div>`;}
-            const id=storeItemData(item);const fv=isFav(id);
-            const genres=det?.genres?.map(g=>`<span class="hero-genre-tag">${g.name}</span>`).join('')||'';
-            let btns='';
-            if(item.type==='movie'){btns=`<div class="flex gap-2.5 mb-5"><button data-item-id="${id}" onclick="handleResumeClick(this)" class="btn-primary py-2.5 px-6 text-sm"><i class="fas fa-play mr-2"></i>${resumeLabel(item)}</button>${progressOf(item)?`<button data-item-id="${id}" onclick="playStream(getItemData(this.dataset.itemId),[],-1,false)" class="btn-glass py-2.5 px-5 text-sm">Do início</button>`:''}<button id="detail-fav-btn" class="btn-glass py-2.5 px-5 text-sm" data-item-id="${id}" onclick="handleFavoriteClick(event,this)"><i class="${fv?'fas':'far'} fa-heart mr-2"></i>${fv?'Na Lista':'Minha Lista'}</button></div>`;}
-            else if(item.type==='series'){const lw=lastEpisodeOf(item);if(lw){const lwid=storeItemData(lw);btns=`<div class="flex gap-2.5 mb-5"><button data-item-id="${lwid}" onclick="handleResumeClick(this)" class="btn-primary py-2.5 px-6 text-sm"><i class="fas fa-play mr-2"></i>${esc(resumeLabel(item))}</button><button id="detail-fav-btn" class="btn-glass py-2.5 px-5 text-sm" data-item-id="${id}" onclick="handleFavoriteClick(event,this)"><i class="${fv?'fas':'far'} fa-heart mr-2"></i>${fv?'Na Lista':'Lista'}</button></div>`;}else{btns=`<div class="flex gap-2.5 mb-5"><button id="play-first-episode-btn" class="btn-primary py-2.5 px-6 text-sm"><i class="fas fa-play mr-2"></i>Assistir</button><button id="detail-fav-btn" class="btn-glass py-2.5 px-5 text-sm" data-item-id="${id}" onclick="handleFavoriteClick(event,this)"><i class="${fv?'fas':'far'} fa-heart mr-2"></i>${fv?'Na Lista':'Lista'}</button></div>`;}}
-            dc.innerHTML=`<button id="close-details-btn" class="fixed top-5 right-5 btn-icon text-xl z-30">&times;</button><div><div class="details-hero-info"><div>${titleH}<div class="flex items-center flex-wrap gap-2.5 text-sm mb-3">${rating?`<span style="color:var(--accent-green)" class="font-semibold"><i class="fas fa-star" style="font-size:0.65rem"></i> ${Math.round(det?.vote_average*10||0)}%</span>`:''} ${year?`<span style="color:var(--text-2)">${year}</span>`:''} ${genres?`<div class="flex gap-1.5 flex-wrap">${genres}</div>`:''}</div><p class="text-sm leading-relaxed mb-5 max-w-xl" style="color:rgba(255,255,255,0.7)">${overview}</p>${btns}</div></div>${sec2}</div>`;
-            $('close-details-btn').onclick=closeDetailsModal;
-        }catch(err){console.error("Details error:",err);dc.innerHTML=`<p class="p-8 text-center" style="color:var(--text-3)">Erro ao carregar.</p><button id="close-details-btn" class="fixed top-5 right-5 btn-icon text-xl z-30">&times;</button>`;$('close-details-btn').onclick=closeDetailsModal;}
-    }
-
-    async function buildLiveHTML(group){
-        const fv=group.versions[0];let epg='<p style="color:var(--text-3)" class="text-sm">Programação indisponível.</p>';
-        try{const r=await fetch(`${xtreamCredentials.serverUrl}/player_api.php?username=${xtreamCredentials.user}&password=${xtreamCredentials.pass}&action=get_short_epg&stream_id=${fv.stream_id}`);if(r.ok){const d=await r.json();if(d.epg_listings?.length){const now=Date.now();epg=d.epg_listings.map(p=>{const s=new Date(parseInt(p.start_timestamp,10)*1000),e=new Date(parseInt(p.stop_timestamp||p.end_timestamp,10)*1000);const cur=now>=s&&now<e;return`<div class="program-card ${cur?'current':''} p-3.5 rounded mb-1.5"><p class="font-semibold text-xs" style="color:var(--text-3)">${s.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${e.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p><h4 class="text-sm font-semibold">${esc(decodeB64(p.title))}</h4><p class="text-xs line-clamp-2 mt-0.5" style="color:var(--text-3)">${esc(decodeB64(p.description))}</p></div>`;}).join('');}}}catch(e){}
-        const vers=group.versions.map(v=>{const id=storeItemData(v);const cn=v.name.replace(new RegExp(group.name,'i'),'').replace(/[-|:]/g,' ').replace(/\s+/g,' ').trim();return`<button class="version-btn" data-item-id="${id}" onclick="handlePlayVersionClick(this)">${cn||'Padrão'}</button>`;}).join('');
-        return`<button id="close-details-btn" class="fixed top-5 right-5 btn-icon text-xl z-30">&times;</button><div><div class="details-hero-info"><div><h2 class="text-4xl lg:text-5xl font-extrabold mb-5">${group.name}</h2><h3 class="text-sm font-medium mb-3" style="color:var(--text-2)">Escolha uma versão:</h3><div class="versions-selector">${vers}</div></div></div><div class="secondary-details-container"><h2 class="section-title">Programação</h2><div class="epg-container">${epg}</div></div></div>`;
-    }
-
-    async function buildSeriesHTML(info,origItem,tmdbId){
-        const seasons=info.episodes;if(!seasons)return'';
-        const nums=Object.keys(seasons);let epsBySeason={};nums.forEach(n=>epsBySeason[n]=seasons[n]||[]);
-        const sBtns=nums.map((n,i)=>`<button class="season-btn ${i===0?'active':''}" data-season="${n}">T${n}</button>`).join('');
-        setTimeout(()=>{
-            const ec=$('episodes-list-container'),btns=document.querySelectorAll('.season-btn');
-            const load=async(sn,first=false)=>{
-                if(!ec)return;ec.innerHTML='<div class="flex justify-center py-6"><div class="loader-ring"></div></div>';
-                const xEps=epsBySeason[sn];let tEps=[];
-                if(tmdbId){try{const r=await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${sn}?api_key=${TMDB_API_KEY}&language=pt-BR`);if(r.ok)tEps=(await r.json()).episodes||[];}catch(e){}}
-                ec.innerHTML='';if(!xEps?.length){ec.innerHTML='<p class="text-sm" style="color:var(--text-3)">Nenhum episódio.</p>';return;}
-                const full=xEps.map(x=>{const t=tEps.find(t=>t.episode_number==x.episode_num);return{...x,season:sn,series:origItem,type:'episode',name:`${x.episode_num}. ${t?.name||episodeTitle(x)}`,url:`${xtreamCredentials.serverUrl}/series/${xtreamCredentials.user}/${xtreamCredentials.pass}/${x.id}.${x.container_extension}`};});
-                full.forEach((ep,i)=>{const t=tEps.find(t=>t.episode_number==ep.episode_num);const ov=t?.overview||'';const st=t?.still_path?`https://image.tmdb.org/t/p/w500${t.still_path}`:FALLBACK_STILL;const r=document.createElement('div');r.className='episode-row';r.style.animation=`slideRight 0.3s ease both`;r.style.animationDelay=`${i*0.04}s`;const id=storeItemData(ep);r.dataset.itemId=id;r.innerHTML=`<img src="${st}" alt="${ep.name}" class="episode-row-image" onerror="this.onerror=null;this.src='${FALLBACK_STILL}';"><div class="episode-row-info"><h4 class="font-semibold text-xs mb-0.5 truncate">${ep.name}</h4><p class="text-[10px] line-clamp-2" style="color:var(--text-3)">${ov}</p></div><div class="episode-row-play"><i class="fas fa-play"></i></div>`;r.onclick=()=>playStream(getItemData(r.dataset.itemId),full,i);ec.appendChild(r);});
-                if(first){const pb=$('play-first-episode-btn');if(pb&&full.length)pb.onclick=()=>playStream(full[0],full,0,false);}
-            };
-            btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.remove('active'));b.classList.add('active');load(b.dataset.season);}));
-            if(nums.length)load(nums[0],true);
-        },0);
-        return`<div id="series-player-container"><h2 class="section-title mb-2">Episódios</h2><div class="seasons-selector">${sBtns}</div><div id="episodes-list-container"><div class="flex justify-center py-6"><div class="loader-ring"></div></div></div></div>`;
-    }
-
-    function buildCastHTML(cast){if(!cast?.length)return'';const c=cast.filter(p=>p.profile_path).slice(0,15).map(p=>`<div class="actor-card text-center" onclick="showPersonCredits(${p.id},'${p.name.replace(/'/g,"\\\'")}')"><img src="https://image.tmdb.org/t/p/w200${p.profile_path}" alt="${p.name}" class="mx-auto mb-1.5"><p class="font-semibold text-[10px]">${p.name}</p><p class="text-[9px]" style="color:var(--text-3)">${p.character}</p></div>`).join('');return`<div class="mb-6"><h2 class="section-title">Elenco</h2><div class="content-row-container"><div class="content-row">${c}</div></div></div>`;}
-
-    function buildRecsHTML(title,items){if(!items?.length)return'';const cards=items.filter(i=>i.poster_path).slice(0,15).map(i=>{const n=i.title||i.name;const f=(i.media_type==='movie'||!i.media_type?allMovies:allSeries).find(x=>x&&x.name&&allowed(x)&&cleanTitleForMatching(x.name)===cleanTitleForMatching(n));if(!f)return'';const m={...f,...i};const id=storeItemData(m);return`<div class="content-card" data-item-id="${id}" onclick="closeDetailsModal();handleClick(this)"><div class="aspect-[2/3] w-full overflow-hidden"><img src="https://image.tmdb.org/t/p/w200${i.poster_path}" alt="${n}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"></div><div class="p-2"><h3 class="text-[11px] font-medium text-center truncate" style="color:var(--text-1)">${n}</h3></div></div>`;}).join('');return`<div class="mb-6"><h2 class="section-title">${title}</h2><div class="content-row-container"><div class="content-row">${cards}</div></div></div>`;}
-
-    async function showPersonCredits(pid,pname){const m=$('person-credits-modal');m.classList.remove('hidden');$('person-credits-title').textContent=`Trabalhos de ${pname}`;const g=$('person-credits-grid');g.innerHTML='<div class="flex justify-center py-6 col-span-full"><div class="loader-ring"></div></div>';try{const r=await fetch(`https://api.themoviedb.org/3/person/${pid}/combined_credits?api_key=${TMDB_API_KEY}&language=pt-BR`);if(!r.ok)throw 0;const d=await r.json();const cr=d.cast.filter(i=>i.poster_path&&(i.media_type==='movie'||i.media_type==='tv')).sort((a,b)=>b.popularity-a.popularity);g.innerHTML='';cr.forEach(c=>{const n=c.title||c.name;if(!n)return;const f=(c.media_type==='movie'?allMovies:allSeries).find(i=>i&&i.name&&allowed(i)&&cleanTitleForMatching(i.name)===cleanTitleForMatching(n));if(!f)return;const card=document.createElement('div');card.className='content-card';const m={...f,...c};const id=storeItemData(m);card.dataset.itemId=id;card.innerHTML=`<div class="aspect-[2/3] w-full overflow-hidden"><img src="https://image.tmdb.org/t/p/w200${c.poster_path}" alt="${n}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"></div><div class="p-2"><h3 class="text-[11px] font-medium text-center truncate" style="color:var(--text-1)">${n}</h3></div>`;card.onclick=()=>{closePersonCreditsModal();closeDetailsModal();handleClick(card);};g.appendChild(card);});}catch(e){g.innerHTML='<p class="col-span-full text-center text-sm" style="color:var(--text-3)">Erro ao carregar.</p>';}}
-
-    function closePersonCreditsModal(){$('person-credits-modal').classList.add('hidden');}
     </script>
 </body>
 </html>
