@@ -36,7 +36,7 @@ class AparelhoTest {
         if ("mInputShown=true" in d.executeShellCommand("dumpsys input_method")) { d.pressBack(); Thread.sleep(700) }
     }
     /** A tela inicial do emulador às vezes trava e cobre o app com um aviso. */
-    private fun clearDialogs() { listOf("Close app", "Wait", "OK", "Got it", "GOT IT").forEach { d.findObject(By.pkg("android").text(it))?.click() }; Thread.sleep(500) }
+    private fun clearDialogs() { listOf("Close app", "Wait", "OK", "Got it", "GOT IT").forEach { runCatching { d.findObject(By.pkg("android").text(it))?.click() } }; Thread.sleep(500) }
     /** Compara dois instantes da faixa central: o vídeo aparece (tem cores) e anda (muda). */
     private fun moving(what: String) {
         fun grab() = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false).let { b -> IntArray(40 * 12) { i -> b.getPixel(b.width * (30 + i % 40) / 100, b.height * (22 + i / 40) / 100) } }
