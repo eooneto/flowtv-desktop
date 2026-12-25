@@ -74,7 +74,9 @@ app.whenReady().then(() => {
   // Lógica de rede para definir o User-Agent
   session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
     // O OpenSubtitles exige o nome do app; o disfarce de navegador é só para a lista.
-    if (!/^https:\/\/[^/]*\bopensubtitles\.com\//.test(details.url)) details.requestHeaders['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36';
+    const name = Object.keys(details.requestHeaders).find(h => h.toLowerCase() === 'user-agent') || 'User-Agent';
+    const subs = /^Nite v/.test(details.requestHeaders[name]) || /^https:\/\/[^/]*\bopensubtitles\.com\//.test(details.url);
+    if (!subs) details.requestHeaders[name] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36';
     callback({ requestHeaders: details.requestHeaders });
   });
 

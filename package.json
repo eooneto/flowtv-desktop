@@ -16,7 +16,7 @@
     "url": "https://github.com/eooneto/flowtv-desktop.git"
   },
   "devDependencies": {
-    "electron": "^25.9.8",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {

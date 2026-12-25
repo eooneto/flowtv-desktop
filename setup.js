@@ -92,7 +92,7 @@ function setListTab(m3u) {
 
 // ---------- Fundo em movimento ----------
 const flow = (() => {
-    let gl, uniforms, frame = 0, last = 0, time = 40, speed = 1;
+    let gl, flat, uniforms, frame = 0, last = 0, time = 40, speed = 1;
     const SHADER = `precision highp float; uniform vec2 r; uniform float t;
         float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -107,7 +107,7 @@ const flow = (() => {
     function init() {
         const c = $('flow-bg');
         gl = c.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
-        if (!gl) return false;
+        if (!gl) { flat = c.getContext('2d'); return !!flat; }
         const p = gl.createProgram();
         [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'], [gl.FRAGMENT_SHADER, SHADER]].forEach(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); });
         gl.linkProgram(p);
@@ -119,7 +119,32 @@ const flow = (() => {
         uniforms = { r: gl.getUniformLocation(p, 'r'), t: gl.getUniformLocation(p, 't') };
         return true;
     }
+    // Sem placa de vídeo não há WebGL: as mesmas ondas em desenho 2D, mais simples.
+    function drawFlat() {
+        const c = flat.canvas, w = c.width = Math.round(innerWidth * .4), hgt = c.height = Math.round(innerHeight * .4), s = time * .09;
+        flat.fillStyle = '#08080a'; flat.fillRect(0, 0, w, hgt);
+        for (let k = 5; k >= 0; k--) {
+            const top = x => hgt * (1 - (.1 + .155 * k + .1 * Math.sin(x * 1.5 + k * 2.3 - s * 1.7) + .05 * Math.sin(x * 2.9 + k * 1.4 + s * 1.6)));
+            flat.beginPath(); flat.moveTo(0, top(0));
+            for (let x = 0; x < w + 6; x += 6) flat.lineTo(x, top(x / hgt));
+            flat.lineTo(w, hgt * 1.1); flat.lineTo(0, hgt * 1.1);
+            flat.fillStyle = '#08080a'; flat.fill();
+            // A luz fica logo acima da crista, mais forte à direita.
+            flat.save(); flat.globalCompositeOperation = 'lighter'; flat.beginPath(); flat.moveTo(0, top(0));
+            for (let x = 0; x < w + 6; x += 6) flat.lineTo(x, top(x / hgt));
+            for (let x = w + 6; x >= 0; x -= 6) flat.lineTo(x, top(x / hgt) - hgt * .2);
+            flat.clip();
+            for (let x = 0; x < w; x += 6) {
+                const y = top(x / hgt), a = (.05 + .25 * x / w) * (.45 + .55 * Math.sin(x / w * 4 + k * 1.9 - s * 1.4) ** 2);
+                const g = flat.createLinearGradient(0, y, 0, y - hgt * .2);
+                g.addColorStop(0, `rgba(176,184,208,${a})`); g.addColorStop(.35, `rgba(176,184,208,${a * .35})`); g.addColorStop(1, 'rgba(176,184,208,0)');
+                flat.fillStyle = g; flat.fillRect(x, y - hgt * .2, 6, hgt * .2 + 6);
+            }
+            flat.restore();
+        }
+    }
     function draw() {
+        if (flat) { drawFlat(); return; }
         const c = gl.canvas, w = Math.round(innerWidth * .5), hgt = Math.round(innerHeight * .5);
         if (c.width !== w || c.height !== hgt) { c.width = w; c.height = hgt; }
         gl.viewport(0, 0, w, hgt); gl.uniform2f(uniforms.r, w, hgt); gl.uniform1f(uniforms.t, time);
@@ -134,7 +159,7 @@ const flow = (() => {
         speed += (1 - speed) * .04; time += dt * speed; draw();
     }
     return {
-        start() { if (!gl && !init()) return; draw(); if (!calmMotion.matches && !frame) frame = requestAnimationFrame(loop); },
+        start() { if (!gl && !flat && !init()) return; draw(); if (!calmMotion.matches && !frame) frame = requestAnimationFrame(loop); },
         push() { speed = 9; }
     };
 })();
