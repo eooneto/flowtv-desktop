@@ -1,0 +1,80 @@
+package app.nite
+
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class LogicTest {
+    private val m3u = """
+#EXTM3U
+#EXTINF:-1 tvg-logo="http://x/l.png" group-title="Canais | Filmes, Séries",Cine Mais FHD
+http://s.com:80/u/p/11.ts
+#EXTINF:-1 group-title="Canais",Cine Mais HD
+http://s.com:80/u/p/12
+#EXTINF:-1 group-title="Filmes",Duna: Parte Dois (2024)
+http://s.com/movie/u/p/2.mp4
+#EXTINF:-1 group-title="Séries",A Casa S01E02 A volta
+http://s.com/series/u/p/4.mkv
+#EXTINF:-1 group-title="Séries",A Casa S01 E01
+http://s.com/series/u/p/3.mkv
+""".trim()
+
+    @Test fun listaM3u() {
+        val c = parseM3u(m3u.reader().buffered())
+        assertEquals(1, c.channels.size); assertEquals("Cine Mais", c.channels[0].name); assertEquals(listOf("FHD", "HD"), c.channels[0].versions.mapIndexed { i, v -> quality(v, i) })
+        assertEquals("http://s.com:80/live/u/p/11.m3u8", c.channels[0].versions[0].url)
+        assertEquals("Duna: Parte Dois", c.movies.single().title); assertEquals("2024", c.movies.single().year)
+        val eps = c.episodes.getValue(c.series.single().id); assertEquals(listOf(1, 2), eps.map { it.num }); assertEquals("A volta", eps[1].title); assertEquals("Episódio 1", eps[0].title)
+        assertEquals("Canais | Filmes, Séries", c.liveCats[0].name)
+        assertNotNull(c.find(Kind.MOVIE, "Duna - Parte dois"))
+    }
+    @Test fun naoEhLista() { assertThrows(ListError::class.java) { parseM3u("<html>".reader().buffered()) } }
+    @Test fun titulosQueSaoAno() {
+        assertEquals("1917", Item(Kind.MOVIE, "1", "1917").title); assertEquals("Blade Runner 2049", Item(Kind.MOVIE, "1", "Blade Runner 2049").title); assertEquals("1917", Item(Kind.MOVIE, "1", "1917 (2019)").title)
+    }
+    @Test fun linkDaLista() {
+        assertEquals(Account("http://s.com:8080", "ana", "1 2"), accountFromLink(" http://s.com:8080/get.php?username=ana&password=1%202&type=m3u_plus "))
+        assertNull(accountFromLink("http://site.com/lista.m3u")); assertEquals("http://s.com:80", serverOf("s.com:80/")); assertEquals("https://s.com", serverOf("https://s.com/player_api.php?x=1"))
+    }
+    @Test fun legenda() {
+        val c = parseSrt("\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Oi</i>\r\ntudo bem?\r\n\r\n2\r\n01:00:00.5 --> 01:00:02,000\r\nFim\r\n")
+        assertEquals(listOf(Cue(1500, 3000, "Oi\ntudo bem?"), Cue(3600500, 3602000, "Fim")), c)
+    }
+    @Test fun categorias() { assertTrue(kidsCategory(Category("", "Animação"))); assertFalse(kidsCategory(Category("", "Desenho +18"))); assertTrue(adultCategory(Category("", "ADULTOS"))) }
+    @Test fun canalAoVivoTentaTs() { assertEquals("http://a/live/u/p/1.ts", attempts("http://a/live/u/p/1.m3u8", true)[1].first); assertEquals(1, attempts("http://a/1.mp4", false).size) }
+
+    @Test fun contaXtream() = runBlocking {
+        val server = MockWebServer().apply { dispatcher = FakeServer(); start() }; val base = server.url("/").toString().trimEnd('/')
+        val x = Xtream(Account(base, "u", "p")); x.check(); val c = x.load()
+        assertEquals(12, c.movies.size); assertTrue(c.channels.size in 4..6)
+        val eps = x.episodes(c.series[0]); assertEquals(listOf(1, 2, 3), eps.filter { it.season == 1 }.map { it.num })
+        assertTrue(runCatching { Xtream(Account(base, "u", "errada")).check() }.exceptionOrNull()!!.message!!.contains("não conferem"))
+        assertTrue(runCatching { Xtream(Account("http://127.0.0.1:1", "u", "p")).check() }.exceptionOrNull()!!.message!!.contains("endereço"))
+        server.close()
+    }
+    @Test fun copiaLocalNaoMostraSenha() = runBlocking {
+        val server = MockWebServer().apply { dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest) = MockResponse(body = m3u) }; start() }
+        val ctx = RuntimeEnvironment.getApplication(); val dir = File(ctx.cacheDir, "t"); val cache = Cache(dir, Vault(ctx)); val url = server.url("/lista.m3u").toString()
+        assertEquals(1, loadM3u(url, cache).movies.size); assertFalse(String(File(dir, "lista").readBytes(), Charsets.ISO_8859_1).contains("s.com"))
+        server.close(); assertEquals(1, loadM3u(url, cache, false).movies.size); assertEquals("sem internet, vale a cópia", 1, loadM3u(url, cache, true).movies.size)
+        val saved = Item(Kind.MOVIE, "1", "a", url = "http://s.com/movie/u/senha/1.mp4").json().toString(); assertFalse(saved.contains("senha"))
+    }
+    @Test fun openSubtitles() = runBlocking {
+        val fake = FakeServer(); val server = MockWebServer().apply { dispatcher = fake; start() }; val ctx = RuntimeEnvironment.getApplication()
+        val s = Subs(Vault(ctx), File(ctx.cacheDir, "l"), server.url("/subs").toString())
+        assertTrue(s.save("errada").isNotEmpty()); assertEquals("", s.save("boa"))
+        val f = s.search(603, "matrix", null); assertEquals("pt-br", f[0].lang); assertEquals(1, s.download(f[0].id).size); assertNotNull(s.saved(f[0].id))
+        assertTrue(fake.agents.all { it.startsWith("Nite v") }); server.close()
+    }
+}

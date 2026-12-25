@@ -1,0 +1,9 @@
+<resources>
+    <color name="noite">#08080A</color>
+    <style name="Nite" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noite</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        
+    </style>
+</resources>

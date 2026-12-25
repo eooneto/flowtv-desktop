@@ -1,0 +1,3 @@
+-dontwarn org.jspecify.**
+-keep class org.jellyfin.media3.** { *; }
+-keep class androidx.media3.decoder.ffmpeg.** { *; }

@@ -1,0 +1,3 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="40dp" android:height="18dp" android:viewportWidth="800" android:viewportHeight="360">
+<group android:translateX="-75" android:translateY="-313"><path android:pathData="M185 470C290 375 390 326 490 326 650 326 740 447 840 446 862 446 878 440 892 430 860 472 800 505 742 505 610 505 530 390 395 390 320 390 250 420 185 470ZM98 572C180 505 250 468 330 468 500 468 590 598 700 598 755 598 810 575 849 535 810 610 720 660 622 660 470 660 390 523 245 523 190 523 140 545 98 572Z" android:fillColor="#FFFFFF" /></group>
+</vector>

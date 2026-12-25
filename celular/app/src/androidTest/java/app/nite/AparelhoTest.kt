@@ -1,0 +1,55 @@
+package app.nite
+
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import mockwebserver3.MockWebServer
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** Num Android de verdade: do guia até o vídeo tocando, com som AC3, legenda, canal e janela flutuante. */
+@RunWith(AndroidJUnit4::class)
+class AparelhoTest {
+    private val ins = InstrumentationRegistry.getInstrumentation(); private val d = UiDevice.getInstance(ins); private val app = ins.targetContext.applicationContext as NiteApp; private val nite get() = app.state
+    private fun photo(n: String) { Thread.sleep(700); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
+    private fun find(t: String) = d.wait(Until.findObject(By.text(t)), 4000) ?: d.wait(Until.findObject(By.desc(t)), 8000) ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
+    private fun tap(t: String) { find(t).click(); Thread.sleep(350) }
+    private fun type(l: String, t: String) { (d.wait(Until.findObject(By.desc(l)), 8000) ?: throw AssertionError("campo $l")).text = t }
+    private fun <T> ui(b: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(b) }; return r!!.getOrThrow() }
+    private fun until(what: String, s: Int = 25, ok: () -> Boolean) { repeat(s * 5) { if (ui(ok)) return; Thread.sleep(200) }; photo("falha"); fail("não aconteceu: $what") }
+    private fun controls(label: String) { repeat(4) { if (d.hasObject(By.desc(label))) return; d.click(d.displayWidth / 2, d.displayHeight / 5); Thread.sleep(500) }; photo("falha"); fail("controles: $label") }
+
+    @Test fun doGuiaAoVideo() {
+        Configurator.getInstance().waitForIdleTimeout = 0
+        val s = MockWebServer().apply { dispatcher = FakeServer { n -> runCatching { ins.context.assets.open(n).use { it.readBytes() } }.getOrNull() }; start() }; val base = s.url("/").toString().trimEnd('/')
+        ui { nite.tmdb.base = "$base/tmdb"; nite.subs.base = "$base/subs"; nite.vault["subs"] = "boa" }
+        assertEquals("o cofre guarda de verdade", "boa", Vault(app)["subs"])
+        app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find("Começar"); photo("1-guia"); tap("Começar"); type("Chave do TMDB", "0123456789abcdef0123456789abcdef"); photo("2-capas"); tap("Próximo"); tap("Pular")
+        type("Servidor", base); type("Usuário", "u"); type("Senha", "p"); photo("3-lista"); tap("Entrar")
+        type("Nome", "Sofia"); photo("4-perfil"); tap("Salvar"); find("Filmes em alta"); photo("5-inicio")
+        tap("Filmes"); find("Ficção científica"); photo("6-filmes"); tap("Interestelar"); find("Ver trailer"); photo("7-ficha"); tap("Assistir")
+
+        // Filme: anda, tem som AC3 e aceita legenda da internet
+        until("tela deitada") { nite.playing != null }; Thread.sleep(5000); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
+        tap("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
+        until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
+        assertEquals("sem aviso de som incompatível", "", nite.toast)
+        controls("Avançar 10 segundos"); tap("Avançar 10 segundos"); controls("Opções"); tap("Opções"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
+        controls("Janela flutuante"); tap("Janela flutuante"); Thread.sleep(2500); photo("11-flutuante")
+        app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
+        ui { nite.playing = null }; Thread.sleep(2000); assertTrue("volta em pé", d.displayHeight > d.displayWidth)
+
+        // Canal em HLS, e outro que só existe em TS
+        ui { nite.details.clear() }; tap("Ao vivo"); find("Cine Mais"); photo("12-aovivo"); tap("Cine Mais"); Thread.sleep(6000); controls("Canais"); photo("13-canal"); assertFalse(d.hasObject(By.text("Tentar de novo")))
+        tap("FHD"); tap("HD"); Thread.sleep(6000); controls("Canais"); photo("14-canal-ts"); assertFalse("cai para TS", d.hasObject(By.text("Tentar de novo")))
+        d.pressBack(); until("fechar o player") { nite.playing == null }; s.close()
+    }
+}
