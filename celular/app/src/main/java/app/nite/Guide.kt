@@ -89,8 +89,8 @@ fun GuideScreen(startAt: Int = 0) {
             try {
                 when (step) {
                     0 -> go(1)
-                    1 -> if (tmdb.isBlank()) fail("Cole a chave ou toque em Pular.") else nite.tmdb.save(tmdb).let { if (it.isEmpty()) go(1) else fail(it) }
-                    2 -> if (subs.isBlank()) fail("Cole a chave ou toque em Pular.") else nite.subs.save(subs).let { if (it.isEmpty()) go(1) else fail(it) }
+                    1 -> if (tmdb.isBlank()) fail(if (TV) "Escreva a chave ou escolha Pular." else "Cole a chave ou toque em Pular.") else nite.tmdb.save(tmdb).let { if (it.isEmpty()) go(1) else fail(it) }
+                    2 -> if (subs.isBlank()) fail(if (TV) "Escreva a chave ou escolha Pular." else "Cole a chave ou toque em Pular.") else nite.subs.save(subs).let { if (it.isEmpty()) go(1) else fail(it) }
                     3 -> {
                         val a = accountFromLink(if (link) m3u else server) ?: if (link) Account(m3u = m3u.trim()) else Account(serverOf(server), user.trim(), pass.trim())
                         val missing = if (link && a.user.isEmpty()) !a.m3u.startsWith("http", true) else a.server.isEmpty() || a.user.isEmpty() || a.pass.isEmpty()
@@ -102,16 +102,16 @@ fun GuideScreen(startAt: Int = 0) {
         }
     }
     BackHandler(step > 0 && !busy) { go(-1) }
-    Box(Modifier.fillMaxSize()) {
-        Waves(Modifier.fillMaxSize(), push)
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 22.dp)) {
+    FocusLayer(Modifier.fillMaxSize()) {
+        Waves(Modifier.fillMaxSize(), push); FocusAgain(step)
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = if (TV) 150.dp else 22.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End) {
                 Round(if (nite.sound.on) "vol" else "mute", if (nite.sound.on) "Desligar o som" else "Ligar o som", sound = null) { nite.sound.set(!nite.sound.on); if (nite.sound.on) nite.sound.startMusic() }
             }
             AnimatedContent(step, Modifier.weight(1f), { val d = if (targetState > initialState) 1 else -1; (slideInHorizontally { it / 4 * d } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 * d } + fadeOut()) }, label = "passo") { at ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), if (at == 0) Arrangement.Center else Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
                     when (at) {
-                        0 -> { Image(painterResource(R.drawable.logo), "Nite", Modifier.fillMaxWidth(.82f).aspectRatio(1860 / 422f)); T("A sua lista, com cara de cinema.", 18.sp, Modifier.padding(top = 18.dp)) }
+                        0 -> { Image(painterResource(R.drawable.logo), "Nite", Modifier.fillMaxWidth(if (TV) .6f else .82f).aspectRatio(1860 / 422f)); T("A sua lista, com cara de cinema.", 18.sp, Modifier.padding(top = 18.dp)) }
                         1 -> KeyStep("Capas e sinopses", "Elas vêm do TMDB, um site grátis. Você só precisa de uma chave sua.", "Crie sua conta grátis", "https://www.themoviedb.org/signup", "Peça uma chave de API, para uso pessoal", "https://www.themoviedb.org/settings/api", tmdb, { tmdb = it }, "Chave do TMDB", error, false, ::next)
                         2 -> KeyStep("Legendas", "Para buscar legendas de filmes e séries. Se pular, ainda dá para abrir um arquivo de legenda seu.", "Crie sua conta no OpenSubtitles", "https://www.opensubtitles.com/pt-BR/users/sign_up", "Crie uma chave em API Consumers", "https://www.opensubtitles.com/pt-BR/consumers", subs, { subs = it }, "Chave do OpenSubtitles", error, true, ::next)
                         else -> {
@@ -119,8 +119,8 @@ fun GuideScreen(startAt: Int = 0) {
                             Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp)).padding(18.dp), Arrangement.spacedBy(12.dp)) {
                                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Chip("Usuário e senha", !link, Modifier.weight(1f)) { link = false; error = "" }; Chip("Link M3U", link, Modifier.weight(1f)) { link = true; error = "" } }
                                 if (link) Field(m3u, { m3u = it }, "Link da lista", "http://site.com/lista.m3u", type = KeyboardType.Uri, last = true, onDone = ::next)
-                                else { Field(server, { server = it }, "Servidor", "http://servidor.com:8080", type = KeyboardType.Uri); Field(user, { user = it }, "Usuário", "Usuário"); Field(pass, { pass = it }, "Senha", "Senha", secret = true, last = true, onDone = ::next) }
-                                T(error.ifEmpty { if (busy) "Entrando. Listas grandes levam um pouco mais." else "Fica guardado só neste celular." }, 13.5.sp, color = if (error.isEmpty()) Soft else Color(0xFFFFB4A8))
+                                else { Field(server, { server = it }, "Servidor", "http://servidor.com:8080", type = KeyboardType.Uri, modifier = Modifier.firstFocus()); Field(user, { user = it }, "Usuário", "Usuário"); Field(pass, { pass = it }, "Senha", "Senha", secret = true, last = true, onDone = ::next) }
+                                T(error.ifEmpty { if (busy) "Entrando. Listas grandes levam um pouco mais." else "Fica guardado só neste aparelho." }, 13.5.sp, color = if (error.isEmpty()) Soft else Color(0xFFFFB4A8))
                             }
                         }
                     }
@@ -130,7 +130,7 @@ fun GuideScreen(startAt: Int = 0) {
                 if (step > 0) Round("back", "Voltar", Modifier.padding(end = 14.dp), 50.dp, sound = null) { if (!busy) go(-1) }
                 Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { repeat(4) { Box(Modifier.size(if (it == step) 24.dp else 7.dp, 5.dp).clip(CircleShape).background(if (it == step) Color.White else Color(0x59FFFFFF))) } }
                 if (step in 1..2) Box(Modifier.height(50.dp).tap(sound = null) { if (!busy) go(1) }.padding(horizontal = 16.dp), Alignment.Center) { T("Pular", 15.5.sp, weight = 600) }
-                if (busy) Loader(Modifier.padding(horizontal = 30.dp)) else Pill(when (step) { 0 -> "Começar"; 3 -> "Entrar"; else -> "Próximo" }, primary = true, sound = null, onTap = ::next)
+                if (busy) Loader(Modifier.padding(horizontal = 30.dp)) else Pill(when (step) { 0 -> "Começar"; 3 -> "Entrar"; else -> "Próximo" }, if (step < 3) Modifier.firstFocus() else Modifier, primary = true, sound = null, onTap = ::next)
             }
         }
     }
@@ -142,9 +142,9 @@ private fun KeyStep(title: String, text: String, one: String, oneUrl: String, tw
     val open = LocalUriHandler.current; Head(title, text)
     Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp)).padding(18.dp), Arrangement.spacedBy(16.dp)) {
         listOf(Triple(one, "Criar conta", oneUrl), Triple(two, "Pegar a chave", twoUrl)).forEachIndexed { i, (t, b, url) ->
-            Row(verticalAlignment = Alignment.CenterVertically) { Number(i + 1); T(t, 15.sp, Modifier.weight(1f).padding(horizontal = 12.dp)); Chip(b, false) { runCatching { open.openUri(url) } } }
+            Row(verticalAlignment = Alignment.CenterVertically) { Number(i + 1); T(t, 15.sp, Modifier.weight(1f).padding(horizontal = 12.dp)); if (TV) T(url.removePrefix("https://www."), 14.sp, color = Soft) else Chip(b, false) { runCatching { open.openUri(url) } } }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) { Number(3); T("Cole a chave aqui", 15.sp, Modifier.padding(start = 12.dp)) }
+        Row(verticalAlignment = Alignment.CenterVertically) { Number(3); T(if (TV) "Escreva a chave aqui" else "Cole a chave aqui", 15.sp, Modifier.padding(start = 12.dp)) }
         Field(value, onValue, label, label, secret, last = true, onDone = done)
         if (error.isNotEmpty()) T(error, 13.5.sp, color = Color(0xFFFFB4A8))
     }

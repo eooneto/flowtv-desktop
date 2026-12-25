@@ -5,7 +5,7 @@ adb install -r -g $A/debug/app-debug.apk && adb install -r -g $A/androidTest/deb
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
-timeout 420 adb shell am instrument -w app.nite.test/androidx.test.runner.AndroidJUnitRunner | tee fotos/teste.txt
+timeout 720 adb shell am instrument -w app.nite.test/androidx.test.runner.AndroidJUnitRunner | tee fotos/teste.txt
 adb pull /sdcard/Android/data/app.nite/files/. fotos/ || true
 adb logcat -d > fotos/logcat.txt
 grep -E " NITE |AndroidRuntime|ExoPlayerImplInternal|Playback error" fotos/logcat.txt | cut -c1-1100 | tail -40

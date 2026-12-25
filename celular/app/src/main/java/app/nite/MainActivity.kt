@@ -19,6 +19,7 @@ import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 
 class NiteApp : Application(), SingletonImageLoader.Factory {
+    override fun onCreate() { super.onCreate(); TV = isTv(this) }
     val state by lazy { AppState(this).also { it.start() } }
     override fun newImageLoader(context: PlatformContext) = ImageLoader.Builder(context).crossfade(220)
         .components { add(OkHttpNetworkFetcherFactory({ Net.http })); add(SvgDecoder.Factory()) }.build()
@@ -31,7 +32,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        // Na TV a tela já é deitada; no celular o app fica em pé, e só o vídeo deita.
+        if (!TV) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val state = (application as NiteApp).state
         setContent { NiteUi(state) }
     }

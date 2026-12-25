@@ -105,7 +105,7 @@ class Vault(context: Context) {
         }
     }.getOrNull()
 
-    operator fun get(name: String): String = memory.getOrPut(name) {
+    @Synchronized operator fun get(name: String): String = memory.getOrPut(name) {
         val saved = prefs.getString(name, null) ?: return@getOrPut ""
         runCatching {
             val raw = Base64.decode(saved, Base64.NO_WRAP)
@@ -113,7 +113,7 @@ class Vault(context: Context) {
             String(c.doFinal(raw, 12, raw.size - 12))
         }.getOrDefault("")
     }
-    operator fun set(name: String, value: String) {
+    @Synchronized operator fun set(name: String, value: String) {
         memory[name] = value
         if (value.isEmpty()) { prefs.edit().remove(name).apply(); return }
         // Sem o cofre do sistema, o valor vale só até fechar o app.
@@ -126,9 +126,14 @@ class Vault(context: Context) {
 
 /** Cópia local da lista, para abrir na hora da próxima vez. Também fica criptografada. */
 class Cache(private val folder: java.io.File, private val vault: Vault) {
+    /** As partes da lista baixam ao mesmo tempo: sem a trava, cada uma criaria a sua chave e só a última cópia seria legível. */
+    private fun secret(): String = synchronized(LOCK) {
+        vault["copia"].ifEmpty { ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }.also { vault["copia"] = it } }
+    }
+    private companion object { val LOCK = Any() }
+    fun drop(name: String) { java.io.File(folder, name).delete() }
     private fun cipher(mode: Int, name: String): Cipher {
-        if (vault["copia"].isEmpty()) vault["copia"] = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        val k = vault["copia"].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val k = secret().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val iv = java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray()).copyOf(16)
         return Cipher.getInstance("AES/CTR/NoPadding").apply { init(mode, javax.crypto.spec.SecretKeySpec(k, "AES"), javax.crypto.spec.IvParameterSpec(iv)) }
     }

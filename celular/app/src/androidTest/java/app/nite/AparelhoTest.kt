@@ -19,7 +19,7 @@ import java.io.File
 class AparelhoTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val d = UiDevice.getInstance(ins); private val app = ins.targetContext.applicationContext as NiteApp; private val nite get() = app.state
     private fun photo(n: String) { Thread.sleep(700); if (n == "falha") android.util.Log.i("NITE", "NA TELA (${d.currentPackageName}): " + d.findObjects(By.pkg(java.util.regex.Pattern.compile(".*"))).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(900)); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
-    private fun find(t: String) = d.wait(Until.findObject(By.text(t)), 4000) ?: d.wait(Until.findObject(By.desc(t)), 8000) ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
+    private fun find(t: String) = (1..10).firstNotNullOfOrNull { d.wait(Until.findObject(By.text(t)), 3000) ?: d.wait(Until.findObject(By.desc(t)), 1000) } ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
     private fun tap(t: String) { repeat(3) { if (runCatching { find(t).click() }.onFailure { if (it is AssertionError) throw it }.isSuccess) { Thread.sleep(350); return } }; fail("não consegui tocar em $t") }
     /** Os controles do player somem sozinhos: chama de volta e tenta outra vez. */
     private fun press(t: String) { repeat(5) { controls(t); if (runCatching { d.findObject(By.desc(t)).click() }.isSuccess) { Thread.sleep(500); return } }; photo("falha"); fail("não consegui tocar em $t") }
@@ -69,7 +69,7 @@ class AparelhoTest {
         panel("Legendas", "Abrir arquivo de legenda"); tap("Abrir arquivo de legenda"); Thread.sleep(4000); assertNotEquals("seletor aberto", app.packageName, d.currentPackageName); d.pressBack(); assertTrue("voltou ao vídeo", d.wait(Until.hasObject(By.pkg(app.packageName).desc("Fechar")), 10_000) == true); tap("Fechar"); moving("filme depois do seletor")
         until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
         assertEquals("sem aviso de som incompatível", "", nite.toast)
-        press("Avançar 10 segundos"); panel("Opções", "Áudio"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
+        press("Avançar 10 segundos"); panel("Opções", "Áudio"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("Este aparelho não toca este formato"))); photo("10-audio"); tap("Fechar")
         press("Janela flutuante"); Thread.sleep(2500); photo("11-flutuante")
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         ui { nite.playing = null }; Thread.sleep(2000); assertTrue("volta em pé", d.displayHeight > d.displayWidth)

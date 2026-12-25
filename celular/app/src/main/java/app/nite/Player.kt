@@ -13,6 +13,14 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import android.view.KeyEvent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.*
@@ -142,7 +150,7 @@ fun PlayerScreen(p: Playing) {
                     if (sleepEnd) { sleepEnd = false; controls = true } else if (after != null && nite.store.flag("proximo", true)) nite.playing = q.copy(episode = after) else nite.playing = null
                 }
             }
-            override fun onTracksChanged(t: Tracks) { tracks = t; if (t.containsType(C.TRACK_TYPE_AUDIO) && !t.isTypeSupported(C.TRACK_TYPE_AUDIO)) nite.toast = "O celular não toca o formato de som deste vídeo." }
+            override fun onTracksChanged(t: Tracks) { tracks = t; if (t.containsType(C.TRACK_TYPE_AUDIO) && !t.isTypeSupported(C.TRACK_TYPE_AUDIO)) nite.toast = "Este aparelho não toca o formato de som deste vídeo." }
             override fun onVideoSizeChanged(v: VideoSize) { video = v }
             override fun onCues(g: CueGroup) { embedded = g.cues }
             override fun onPlayerError(e: PlaybackException) {
@@ -151,7 +159,7 @@ fun PlayerScreen(p: Playing) {
                 error = when (e.errorCode) {
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "O servidor recusou este vídeo. Pode ser limite de telas da sua conta."
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "A conexão com o vídeo caiu."
-                    in 3000..4999 -> "O celular não conseguiu reproduzir este formato."; else -> "Não consegui abrir este vídeo."
+                    in 3000..4999 -> "Este aparelho não conseguiu reproduzir este formato."; else -> "Não consegui abrir este vídeo."
                 }
             }
         }
@@ -180,21 +188,54 @@ fun PlayerScreen(p: Playing) {
     val owner = LocalLifecycleOwner.current
     DisposableEffect(Unit) {
         val window = activity?.window; val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }; val main = activity as? MainActivity
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (!TV) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; bars?.hide(WindowInsetsCompat.Type.systemBars())
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        main?.onLeave = { if (player.isPlaying && !picking) pip(main, video) }
+        main?.onLeave = { if (player.isPlaying && !picking && !TV) pip(main, video) }
         val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) { save(); player.pause() } else if (e == Lifecycle.Event.ON_START && now.channel != null && player.playbackState != Player.STATE_IDLE) { player.seekToDefaultPosition(); player.play() } }
         owner.lifecycle.addObserver(watch)
         onDispose {
-            owner.lifecycle.removeObserver(watch); main?.onLeave = null; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT; bars?.show(WindowInsetsCompat.Type.systemBars())
+            owner.lifecycle.removeObserver(watch); main?.onLeave = null; if (!TV) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT; bars?.show(WindowInsetsCompat.Type.systemBars())
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); window?.attributes = window?.attributes?.apply { screenBrightness = -1f }
         }
     }
-    BackHandler { when { panel != Panel.NONE -> panel = Panel.NONE; locked -> controls = true; else -> close() } }
+    BackHandler { when { panel != Panel.NONE -> panel = Panel.NONE; locked -> controls = true; TV && controls && playing && error.isEmpty() -> controls = false; else -> close() } }
 
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // ---------- Controle remoto ----------
+    val center = remember { FocusRequester() }; var asked by remember { mutableStateOf(false) }
+    fun toggle() { if (player.playWhenReady) player.pause() else player.play(); touch++ }
+    /** Segurar a seta acelera: 10 s, depois 30 s, depois 1 min por passo. */
+    fun jump(way: Int, held: Int) { val by = if (held > 24) 60_000L else if (held > 8) 30_000L else 10_000L; seek((if (held > 0) pos else player.currentPosition) + way * by); hint = Hint(if (way < 0) "rew" else "fwd", clock(pos), side = 0) }
+    fun remote(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+        val n = e.nativeKeyEvent; val code = n.keyCode; val down = n.action == KeyEvent.ACTION_DOWN; val first = down && n.repeatCount == 0
+        val media = when (code) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> { if (first) toggle(); true }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> { if (first) player.play(); true }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (first) player.pause(); true }
+            KeyEvent.KEYCODE_MEDIA_STOP -> { if (first) close(); true }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> { if (down && !live) jump(-1, n.repeatCount); true }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (down && !live) jump(1, n.repeatCount); true }
+            KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_CHANNEL_UP -> { if (first) step(1); true }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_CHANNEL_DOWN -> { if (first) step(-1); true }
+            else -> false
+        }
+        if (media || panel != Panel.NONE) return media
+        if (down) touch++
+        if (controls || error.isNotEmpty()) return false
+        val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER
+        when {
+            next != null && dur > 60_000 && dur - pos in 1000..30_000 && ok -> if (first) { nite.savePosition(p, dur, dur); nite.playing = p.copy(episode = next) }
+            code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT -> { val way = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1; if (!live) { if (down) jump(way, n.repeatCount) } else if (first) { if (way < 0) panel = Panel.LIST else controls = true } }
+            live && code == KeyEvent.KEYCODE_DPAD_UP -> if (first) step(1)
+            live && code == KeyEvent.KEYCODE_DPAD_DOWN -> if (first) step(-1)
+            ok || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_INFO -> { if (first) asked = true; if (n.action == KeyEvent.ACTION_UP && asked) { asked = false; controls = true } }
+            else -> return false
+        }
+        return true
+    }
+    if (TV) LaunchedEffect(controls, panel, error.isEmpty()) { if ((controls || error.isNotEmpty()) && panel == Panel.NONE) while (true) { if (center.take()) return@LaunchedEffect; delay(50) } }
+    FocusLayer(Modifier.fillMaxSize().background(Color.Black)) { Box(if (TV) Modifier.fillMaxSize().onPreviewKeyEvent(::remote).focusable() else Modifier.fillMaxSize()) {
         AndroidView({ c ->
             AspectRatioFrameLayout(c).apply { val s = SurfaceView(c); addView(s, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)); player.setVideoSurfaceView(s) }
         }, Modifier.align(Alignment.Center).then(if (fit == Fit.WHOLE) Modifier.wrapContentSize() else Modifier.fillMaxSize())) { v -> v.resizeMode = fit.mode; if (video.width > 0 && video.height > 0) v.setAspectRatio(video.width * video.pixelWidthHeightRatio / video.height) }
@@ -246,25 +287,25 @@ fun PlayerScreen(p: Playing) {
 
             AnimatedVisibility(controls && locked, enter = fadeIn(), exit = fadeOut()) { Box(Modifier.fillMaxSize().padding(24.dp), Alignment.BottomCenter) { Pill("Destravar a tela", icon = "lock") { locked = false; touch++ } } }
             AnimatedVisibility((controls || error.isNotEmpty()) && !locked && panel == Panel.NONE, enter = fadeIn(), exit = fadeOut()) {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB3000000), .3f to Color(0x26000000), .6f to Color(0x26000000), 1f to Color(0xCC000000))).windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 24.dp, vertical = 16.dp)) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB3000000), .3f to Color(0x26000000), .6f to Color(0x26000000), 1f to Color(0xCC000000))).windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = if (TV) 48.dp else 24.dp, vertical = if (TV) 28.dp else 16.dp)) {
                     Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Round("back", "Voltar", sound = null) { close() }
-                        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) { T(p.channel?.name ?: p.item.title, 19.sp, weight = 750, lines = 1); Sub(p) }
-                        if (!live) Round("lock", "Travar a tela", Modifier.padding(end = 10.dp)) { locked = true; controls = false }
-                        if (activity is MainActivity) Round("pip", "Janela flutuante") { pip(activity, video) }
+                        if (!TV) Round("back", "Voltar", sound = null) { close() }
+                        Column(Modifier.weight(1f).padding(horizontal = if (TV) 0.dp else 16.dp)) { T(p.channel?.name ?: p.item.title, 19.sp, weight = 750, lines = 1); Sub(p) }
+                        if (!live && !TV) Round("lock", "Travar a tela", Modifier.padding(end = 10.dp)) { locked = true; controls = false }
+                        if (activity is MainActivity && !TV) Round("pip", "Janela flutuante") { pip(activity, video) }
                     }
-                    if (error.isNotEmpty()) Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { T(error, 16.5.sp, weight = 600, align = TextAlign.Center); Pill("Tentar de novo", primary = true) { error = ""; if (tryAt > 0) tryAt = 0; reload++ } }
+                    if (error.isNotEmpty()) Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { T(error, 16.5.sp, weight = 600, align = TextAlign.Center); Pill("Tentar de novo", Modifier.focusRequester(center), primary = true) { error = ""; if (tryAt > 0) tryAt = 0; reload++ } }
                     else Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
                         if (p.episodes.size > 1 || p.channels.size > 1) Round("prev", if (live) "Canal anterior" else "Episódio anterior", size = 48.dp) { step(-1) }
                         if (!live) Round("rew", "Voltar 10 segundos", size = 54.dp) { seek(player.currentPosition - 10_000) }
-                        Box(Modifier.size(74.dp)) { if (!waiting) Box(Modifier.fillMaxSize().tap(if (playing) "Pausar" else "Tocar", sound = null) { if (player.playWhenReady) player.pause() else player.play(); touch++ }.clip(CircleShape).background(Color.White), Alignment.Center) { Icon(if (playing) "pause" else "play", 28.dp, Night) } }
+                        Box(Modifier.size(74.dp).focusRequester(center).tap(if (playing) "Pausar" else "Tocar", sound = null, onTap = ::toggle)) { if (!waiting) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.White), Alignment.Center) { Icon(if (playing) "pause" else "play", 28.dp, Night) } }
                         if (!live) Round("fwd", "Avançar 10 segundos", size = 54.dp) { seek(player.currentPosition + 10_000) }
                         if (p.episodes.size > 1 || p.channels.size > 1) Round("next", if (live) "Próximo canal" else "Próximo episódio", size = 48.dp) { step(1) }
                     }
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                         if (!live) Row(verticalAlignment = Alignment.CenterVertically) { var drag by remember { mutableFloatStateOf(-1f) }
                             T(clock(if (drag >= 0) (drag * dur).toLong() else pos), 13.5.sp, Modifier.width(60.dp), weight = 650)
-                            Seek(if (drag >= 0) drag else if (dur > 0) pos / dur.toFloat() else 0f, if (dur > 0) ahead / dur.toFloat() else 0f, Modifier.weight(1f), { drag = it; touch++ }) { seek((it * dur).toLong()); drag = -1f }
+                            Seek(if (drag >= 0) drag else if (dur > 0) pos / dur.toFloat() else 0f, if (dur > 0) ahead / dur.toFloat() else 0f, Modifier.weight(1f), ::jump, { drag = it; touch++ }) { seek((it * dur).toLong()); drag = -1f }
                             T(if (dur > 0) clock(dur) else "", 13.5.sp, Modifier.width(66.dp), weight = 650, align = TextAlign.End) }
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) {
                             if (live) { Row(Modifier.weight(1f).align(Alignment.CenterVertically), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE5484D))); T("Ao vivo", 14.sp, weight = 700) }
@@ -275,12 +316,12 @@ fun PlayerScreen(p: Playing) {
                     }
                 }
             }
-            if (next != null && dur > 60_000 && dur - pos in 1000..30_000 && !locked && panel == Panel.NONE) Pill("Próximo episódio", Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = if (controls) 122.dp else 30.dp), "next", true) { nite.savePosition(p, dur, dur); nite.playing = p.copy(episode = next) }
+            if (next != null && dur > 60_000 && dur - pos in 1000..30_000 && !locked && panel == Panel.NONE) Pill(if (TV && !controls) "OK: próximo episódio" else "Próximo episódio", Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = if (controls) 122.dp else 30.dp), "next", true) { nite.savePosition(p, dur, dur); nite.playing = p.copy(episode = next) }
 
             // ---------- Painel lateral ----------
             AnimatedVisibility(panel != Panel.NONE, Modifier.align(Alignment.CenterEnd), slideInHorizontally { it } + fadeIn(), slideOutHorizontally { it } + fadeOut()) {
                 var shown by remember { mutableStateOf(panel) }; if (panel != Panel.NONE) shown = panel; val shape = RoundedCornerShape(26.dp)
-                Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).width(370.dp).fillMaxHeight().clip(shape).background(Color(0xEB131317)).border(1.dp, GlassEdge, shape).clickable(remember { MutableInteractionSource() }, null) {}.padding(18.dp)) {
+                FocusLayer { Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).width(370.dp).fillMaxHeight().clip(shape).background(Color(0xEB131317)).border(1.dp, GlassEdge, shape).block().padding(18.dp)) {
                     fun choose(type: Int, g: Tracks.Group?, i: Int) { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type, g == null).apply { if (g != null) addOverride(TrackSelectionOverride(g.mediaTrackGroup, i)) }.build() }
                     Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (shown in listOf(Panel.SPEED, Panel.AUDIO, Panel.SLEEP)) Box(Modifier.size(40.dp).tap("Voltar às opções", "voltar") { panel = Panel.OPTIONS }) { Icon("back", 21.dp, modifier = Modifier.align(Alignment.CenterStart)) }
@@ -290,7 +331,7 @@ fun PlayerScreen(p: Playing) {
                     if (shown == Panel.LIST) {
                         val at = if (live) p.channels.indexOfFirst { it.key == p.channel!!.key } else p.episodes.indexOfFirst { it.id == p.episode?.id }; val list = rememberLazyListState(maxOf(0, at - 1))
                         LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (live) items(p.channels, { it.key }) { c -> ChannelRow(c, c.key == p.channel!!.key) { nite.play(c, p.channels) } }
+                            if (live) items(p.channels, { it.key }) { c -> Box(if (c.key == p.channel!!.key) Modifier.firstFocus() else Modifier) { ChannelRow(c, c.key == p.channel!!.key) { nite.play(c, p.channels) } } }
                             else items(p.episodes, { it.id }) { e -> Choice("${e.num}. ${e.title}", e.id == p.episode?.id, "Temporada ${e.season}") { save(); nite.playing = p.copy(episode = e); panel = Panel.NONE } }
                         }
                     } else Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -299,14 +340,14 @@ fun PlayerScreen(p: Playing) {
                             Panel.SPEED -> listOf(.5f, .75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { s -> Choice(speedName(s), s == speed) { speed = s } }
                             Panel.SLEEP -> { Choice("Desligado", sleepAt == 0L && !sleepEnd) { sleepAt = 0; sleepEnd = false }; if (!live) Choice(if (p.episode != null) "No fim do episódio" else "No fim do filme", sleepEnd) { sleepEnd = true; sleepAt = 0 }
                                 listOf(15, 30, 45, 60, 90).forEach { m -> Choice("Em $m minutos") { sleepAt = System.currentTimeMillis() + m * 60_000L; sleepEnd = false; hint = Hint("check", "Vai pausar em $m minutos"); panel = Panel.NONE } } }
-                            Panel.AUDIO -> trackList(tracks, C.TRACK_TYPE_AUDIO).let { l -> if (l.isEmpty()) T("Este vídeo não informa faixas de áudio.", 14.5.sp, color = Soft); l.forEach { (g, i, n) -> Choice(n, g.isTrackSelected(i), if (g.isTrackSupported(i)) "" else "O celular não toca este formato") { choose(C.TRACK_TYPE_AUDIO, g, i) } } }
+                            Panel.AUDIO -> trackList(tracks, C.TRACK_TYPE_AUDIO).let { l -> if (l.isEmpty()) T("Este vídeo não informa faixas de áudio.", 14.5.sp, color = Soft); l.forEach { (g, i, n) -> Choice(n, g.isTrackSelected(i), if (g.isTrackSupported(i)) "" else "Este aparelho não toca este formato") { choose(C.TRACK_TYPE_AUDIO, g, i) } } }
                             Panel.SUBS -> {
                                 val inside = trackList(tracks, C.TRACK_TYPE_TEXT); val any = inside.any { it.first.isTrackSelected(it.second) }
                                 fun drop() { subId = 0; cues = emptyList(); nite.store.prefs.edit().remove(subKey).apply() }
                                 Choice("Sem legenda", !any && subId == 0L) { choose(C.TRACK_TYPE_TEXT, null, 0); drop() }
                                 inside.forEach { (g, i, n) -> Choice(n, g.isTrackSelected(i), "Do próprio vídeo") { drop(); choose(C.TRACK_TYPE_TEXT, g, i) } }
                                 OnlineSubs(p, subId) { id, c -> choose(C.TRACK_TYPE_TEXT, null, 0); subId = id; cues = c; nite.store.prefs.edit().putLong(subKey, id).apply() }
-                                if (!live) Choice(if (subId < 0) "Trocar o arquivo de legenda" else "Abrir arquivo de legenda", subId < 0, fileSaid.ifEmpty { ".srt, .vtt ou .zip do seu celular" }) { picking = true; runCatching { picker.launch(arrayOf("*/*")) }.onFailure { picking = false; fileSaid = "Este celular não tem um app de arquivos." } }
+                                if (!live) Choice(if (subId < 0) "Trocar o arquivo de legenda" else "Abrir arquivo de legenda", subId < 0, fileSaid.ifEmpty { ".srt, .vtt ou .zip deste aparelho" }) { picking = true; runCatching { picker.launch(arrayOf("*/*")) }.onFailure { picking = false; fileSaid = "Este aparelho não tem um app de arquivos." } }
                                 Adjust("Tamanho", "${(subSize * 100).toInt()}%") { subSize = (subSize + it * .1f).coerceIn(.6f, 2f); nite.store.prefs.edit().putFloat("tamanho", subSize).apply() }
                                 if (subId != 0L) Adjust("Sincronia", if (subDelay == 0L) "no tempo" else String.format(Locale("pt", "BR"), "%+.1f s", subDelay / 1000f)) { subDelay += it * 500 }
                             }
@@ -315,15 +356,15 @@ fun PlayerScreen(p: Playing) {
                                 if (live) Choice("Legendas do canal", icon = "cc") { panel = Panel.SUBS } else Choice("Velocidade", sub = speedName(speed), icon = "speed") { panel = Panel.SPEED }
                                 Choice("Tela", sub = fit.label, icon = "full") { fit = Fit.entries[(fit.ordinal + 1) % 3]; nite.store.prefs.edit().putInt("ajuste", fit.ordinal).apply() }
                                 Choice("Desligar sozinho", sub = if (sleepEnd) "No fim" else if (sleepAt > 0) "Faltam ${(sleepAt - System.currentTimeMillis()) / 60000 + 1} minutos" else "Desligado", icon = "live") { panel = Panel.SLEEP }
-                                if (live) Choice("Travar a tela", icon = "lock") { panel = Panel.NONE; locked = true; controls = false }
-                                T("Deslize para os lados para avançar, à esquerda para o brilho e à direita para o volume. Dois toques pulam 10 segundos. Segurar toca em 2x.".let { if (live) "Deslize à esquerda para o brilho e à direita para o volume." else it }, 13.sp, Modifier.padding(top = 12.dp), color = Soft)
+                                if (live && !TV) Choice("Travar a tela", icon = "lock") { panel = Panel.NONE; locked = true; controls = false }
+                                T("Deslize para os lados para avançar, à esquerda para o brilho e à direita para o volume. Dois toques pulam 10 segundos. Segurar toca em 2x.".let { if (TV) (if (live) "Com os botões escondidos: cima e baixo trocam de canal, esquerda abre a lista e OK mostra os botões." else "Com os botões escondidos: esquerda e direita pulam 10 segundos, e segurar acelera. OK mostra os botões.") else if (live) "Deslize à esquerda para o brilho e à direita para o volume." else it }, 13.sp, Modifier.padding(top = 12.dp), color = Soft)
                             }
                         }
                     }
-                }
+                } }
             }
         }
-    }
+    } }
 }
 
 private fun pip(a: MainActivity, v: VideoSize) {
@@ -354,7 +395,8 @@ private fun Sub(p: Playing) {
 @Composable private fun Tool(icon: String, text: String, onTap: () -> Unit) = Row(Modifier.height(46.dp).tap(text, onTap = onTap).glass(CircleShape).padding(horizontal = 16.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Icon(icon, 19.dp); T(text, 14.sp, weight = 650, lines = 1) }
 
 @Composable
-private fun Seek(at: Float, ahead: Float, modifier: Modifier, onDrag: (Float) -> Unit, onSet: (Float) -> Unit) = BoxWithConstraints(modifier.height(44.dp).semantics { contentDescription = "Posição do vídeo" }.pointerInput(Unit) {
+private fun Seek(at: Float, ahead: Float, modifier: Modifier, jump: (Int, Int) -> Unit, onDrag: (Float) -> Unit, onSet: (Float) -> Unit) { val src = remember { MutableInteractionSource() }; val lit by src.collectIsFocusedAsState()
+BoxWithConstraints(modifier.height(44.dp).then(if (!TV) Modifier else Modifier.onKeyEvent { val n = it.nativeKeyEvent; val way = when (n.keyCode) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }; if (way != 0 && n.action == KeyEvent.ACTION_DOWN) jump(way, n.repeatCount); way != 0 }.focusable(true, src)).semantics { contentDescription = "Posição do vídeo" }.pointerInput(Unit) {
     awaitEachGesture {
         val d = awaitFirstDown(); d.consume(); var f = (d.position.x / size.width).coerceIn(0f, 1f); onDrag(f)
         while (true) { val c = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break; if (!c.pressed) { c.consume(); break }; f = (c.position.x / size.width).coerceIn(0f, 1f); c.consume(); onDrag(f) }
@@ -362,7 +404,7 @@ private fun Seek(at: Float, ahead: Float, modifier: Modifier, onDrag: (Float) ->
     }
 }, Alignment.CenterStart) {
     Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(ahead.coerceIn(0f, 1f)).background(Color(0x40FFFFFF))); Box(Modifier.fillMaxHeight().fillMaxWidth(at.coerceIn(0f, 1f)).background(Color.White)) }
-    Box(Modifier.offset(x = (maxWidth - 16.dp) * at.coerceIn(0f, 1f)).size(16.dp).clip(CircleShape).background(Color.White))
+    Box(Modifier.offset(x = (maxWidth - 16.dp) * at.coerceIn(0f, 1f)).size(16.dp).scale(if (lit) 1.5f else 1f).border(if (lit) 3.dp else 0.dp, if (lit) Color(0x66FFFFFF) else Color.Transparent, CircleShape).clip(CircleShape).background(Color.White)) }
 }
 @Composable private fun Adjust(title: String, value: String, change: (Int) -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
     T(title, 15.sp, Modifier.weight(1f), weight = 600)

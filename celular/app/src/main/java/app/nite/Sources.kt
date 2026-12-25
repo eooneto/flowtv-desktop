@@ -64,9 +64,15 @@ class Xtream(private val a: Account, private val cache: Cache? = null) {
     }
 
     /** Listas têm dezenas de milhares de títulos: lê um por um, sem carregar o texto inteiro na memória. */
-    private suspend fun <T> rows(fresh: Boolean, action: String, make: (Map<String, String>) -> T?): List<T> = try {
-        val url = api("&action=$action"); if (cache != null) cache.read(action, url, fresh) { readRows(it, make) } else Net.open(url) { readRows(it, make) }
-    } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    private suspend fun <T> rows(fresh: Boolean, action: String, make: (Map<String, String>) -> T?): List<T> {
+        val url = api("&action=$action")
+        // Uma cópia estragada ou uma conexão que caiu não pode sumir com uma parte da lista: baixa de novo antes de desistir.
+        repeat(2) { again ->
+            try { return if (cache != null) cache.read(action, url, fresh || again > 0) { readRows(it, make) } else Net.open(url) { readRows(it, make) } }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { cache?.drop(action) }
+        }
+        return emptyList()
+    }
 
     suspend fun episodes(item: Item): List<Episode> {
         val o = obj("&action=get_series_info&series_id=${item.id}")
@@ -99,6 +105,8 @@ fun <T> readRows(input: InputStream, make: (Map<String, String>) -> T?): List<T>
     JsonReader(input.bufferedReader()).use { r ->
         r.isLenient = true
         val obj = r.peek() == JsonToken.BEGIN_OBJECT
+        // Texto solto é página de erro ou cópia estragada, e não uma lista vazia.
+        if (r.peek() == JsonToken.STRING || r.peek() == JsonToken.NAME) throw java.io.IOException("não é uma lista")
         if (!obj && r.peek() != JsonToken.BEGIN_ARRAY) return out
         // Alguns painéis devolvem um objeto numerado no lugar da lista.
         if (obj) r.beginObject() else r.beginArray()

@@ -6,7 +6,7 @@
 
 **A sua lista IPTV, com cara de cinema.**
 
-Player para Windows e Android, em português, sem anúncios e sem cadastro.
+Player para Windows, Android e Android TV, em português, sem anúncios e sem cadastro.
 
 [Baixar](https://github.com/eooneto/flowtv-desktop/releases) · [Como começar](#como-começar) · [Privacidade](#privacidade) · [Para desenvolvedores](#para-desenvolvedores)
 
@@ -34,6 +34,12 @@ Player para Windows e Android, em português, sem anúncios e sem cadastro.
 | <img src="docs/pc-aovivo.jpg" alt="Canais ao vivo com programação"> | <img src="docs/pc-guia.jpg" alt="Primeira abertura"> |
 
 Funciona com mouse, teclado e controle. `F11` põe o app inteiro em tela cheia.
+
+## Na TV
+
+<img src="docs/tv.jpg" alt="Telas do Nite na TV" width="100%">
+
+É o mesmo `.apk` do celular: ele percebe que está em uma TV com Android 8 ou mais novo e muda de formato. Tudo funciona pelo controle remoto. Segure **OK** em uma capa para abrir o menu do título. No vídeo, com os botões escondidos, esquerda e direita pulam 10 segundos. Nos canais, cima e baixo trocam de canal e a esquerda abre a lista.
 
 ## No celular
 
@@ -66,7 +72,7 @@ As chaves podem ser colocadas ou trocadas depois, nas configurações.
 
 ```
 /            app de Windows (Electron, HTML, CSS e JavaScript)
-celular/     app de Android (Kotlin, Jetpack Compose e Media3)
+celular/     app de Android e Android TV (Kotlin, Jetpack Compose e Media3)
 docs/        imagens deste leia-me
 .github/     testes e geração dos instaladores
 ```

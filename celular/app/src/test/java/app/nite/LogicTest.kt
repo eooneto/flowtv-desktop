@@ -89,4 +89,17 @@ http://s.com/series/u/p/3.mkv
         val f = s.search(603, "matrix", null); assertEquals("pt-br", f[0].lang); assertEquals(1, s.download(f[0].id).size); assertNotNull(s.saved(f[0].id))
         assertTrue(fake.agents.all { it.startsWith("Nite v") }); server.close()
     }
+
+    /** As seis partes da lista baixam juntas: nenhuma pode sumir, nem na primeira vez, nem com a cópia estragada. */
+    @Test fun aListaNuncaAbrePelaMetade() = runBlocking {
+        val server = MockWebServer(); server.dispatcher = FakeServer(); server.start(); val base = server.url("/").toString().trimEnd('/')
+        fun whole(c: Catalog, at: String) = assertEquals(at, listOf(12, 4, 5, 3, 1, 2), listOf(c.movies.size, c.series.size, c.channels.size, c.movieCats.size, c.seriesCats.size, c.liveCats.size))
+        val ctx = RuntimeEnvironment.getApplication()
+        repeat(25) { n ->
+            ctx.getSharedPreferences("cofre", 0).edit().clear().commit(); val dir = File(ctx.cacheDir, "lista$n"); val x = Xtream(Account(base, "u", "p"), Cache(dir, Vault(ctx)))
+            whole(x.load(), "primeira vez $n"); whole(x.load(false), "da cópia $n")
+            File(dir, "get_series").writeBytes(ByteArray(500) { (it * 7).toByte() }); whole(x.load(false), "cópia estragada $n")
+        }
+        server.close()
+    }
 }
