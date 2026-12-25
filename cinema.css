@@ -246,9 +246,12 @@
 #person-credits-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 16px; overflow-y: auto; padding: 8px; }
 #avatar-grid { overflow-y: auto; }
 .avatar-options { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 6px 22px; }
-.avatar-option { width: 96px; height: 96px; border-radius: 50%; background-size: cover; background-position: center; }
-.avatar-option:hover { outline: 3px solid rgba(255,255,255,.5); outline-offset: 3px; }
-.avatar-option.on { outline: 3px solid #fff; outline-offset: 3px; }
+.avatar-option { width: 96px; text-align: center; }
+.avatar-option span { display: block; width: 96px; height: 96px; border-radius: 50%; background: rgba(255,255,255,.1) center 20%/cover; }
+.avatar-option small { display: block; margin-top: 8px; font-size: 13px; color: var(--soft, #b9bac0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#avatar-search { width: 100%; margin: 4px 0 12px; padding: 13px 18px; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font-size: 16px; }
+.avatar-option:hover span { outline: 3px solid rgba(255,255,255,.5); outline-offset: 3px; }
+.avatar-option.on span { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- Entrada e perfis ---------- */
 #ambient { position: fixed; inset: 0; }

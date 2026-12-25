@@ -37,7 +37,7 @@ class ScreensTest {
         coil3.SingletonImageLoader.setUnsafe(coil3.ImageLoader.Builder(rule.activity).components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory({ Net.http })); add(coil3.svg.SvgDecoder.Factory()) }.imageDecoderEnabled(false).build())
         val names = listOf("interestelar" to "interstellar1", "duna" to "dune1", "oppenheimer" to "oppen", "batman" to "batman", "gravidade" to "gravity", "coringa" to "joker", "matrix" to "bad", "blade runner 2049" to "blade", "o cavaleiro das trevas" to "batman", "a origem" to "interstellar2", "mad max" to "mando", "alien" to "gravity", "the last of us" to "last", "dark" to "dark", "ruptura" to "stranger", "the boys" to "bad2")
         val art = HashMap<String, String>(); val s = MockWebServer(); s.dispatcher = FakeServer(art); s.start(); val base = s.url("/").toString().trimEnd('/')
-        if (System.getenv("NITE_ARTE") != null) names.forEach { (n, f) -> art[n] = "$base/arte/$f.jpg"; art["fundo $n"] = "$base/arte/$f.jpg" }
+        if (System.getenv("NITE_ARTE") != null) art.also { it["logo"] = "$base/arte/logo.png" }.let { names }.forEach { (n, f) -> art[n] = "$base/arte/$f.jpg"; art["fundo $n"] = "$base/arte/$f.jpg" }
         nite.tmdb.base = "$base/tmdb"; nite.subs.base = "$base/subs"; return base
     }
 
@@ -49,8 +49,9 @@ class ScreensTest {
         wait("Para buscar legendas"); photo("3-legendas"); tap("Pular")
         wait("Use os dados"); tap("Entrar"); wait("Preencha servidor"); type("Servidor", base); type("Usuário", "u"); type("Senha", "x"); tap("Entrar"); wait("não conferem"); photo("4-lista")
         type("Senha", "p"); tap("Entrar")
-        wait("Crie o seu perfil"); type("Nome", "Sofia"); photo("5-perfil"); tap("Salvar")
+        wait("Crie o seu perfil"); photo("5-perfil"); tap("Personagens de filmes e séries"); wait("Joel"); photo("5b-personagens"); rule.onAllNodes(hasClickAction() and hasContentDescription("Joel")).onFirst().performClick(); pass(); type("Nome", "Sofia"); tap("Salvar")
         wait("Filmes em alta"); photo("6-inicio")
+        assertTrue("rosto guardado", nite.profiles.single().photo.startsWith("http"))
         assertEquals(12, nite.catalog.movies.size)
         tap("Filmes"); wait("Ficção científica"); photo("7-filmes"); tap("Ao vivo"); wait("Cine Mais"); until("programação") { sees("Gravidade") }; photo("8-aovivo")
         tap("Buscar"); type("Buscar", "gravi"); wait("Gravidade"); photo("9-busca")

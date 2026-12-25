@@ -1,7 +1,7 @@
 {
   "name": "flowtv-desktop",
   "version": "1.1.1",
-  "description": "Meu player de TV para desktop",
+  "description": "Nite: a sua lista IPTV, com cara de cinema",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -30,7 +30,10 @@
     "files": [
       "**/*",
       "!.github",
-      "!sons/gerar.py"
+      "!sons/gerar.py",
+      "!celular",
+      "!docs",
+      "!README.md"
     ],
     "win": {
       "target": "nsis",

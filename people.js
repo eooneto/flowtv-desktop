@@ -1,15 +1,5 @@
 // Entrada na conta e perfis.
-const scene = (a, b, body) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/>${body}</svg>`);
-const DEFAULT_AVATARS = [
-    scene('#221a4e', '#c2566a', '<circle cx="52" cy="42" r="19" fill="#ffb27a"/><path d="M0 100V44h11v18h9V54h13v14h9V32h7v-7h2v7h8v36h9V50h14v14h9V36h9v64z" fill="#35205c"/><path d="M0 100V78h16V68h14v14h29V70h17v11h24v19z" fill="#160e30"/>'),
-    scene('#12332f', '#6f9a77', '<circle cx="50" cy="33" r="12" fill="#dcecc2"/><path d="M0 72l14-32 21 30 17-22 22 26 14-32 12 20v38H0z" fill="#2e6f5b"/><path d="M0 100V58l21 26 18-15h22l18 15 21-24v40z" fill="#123f3a"/>'),
-    scene('#090d24', '#38296f', '<g transform="rotate(-8 50 46)"><path d="M8 46c0-7 84-7 84 0" fill="none" stroke="#c78a72" stroke-width="3"/><circle cx="50" cy="44" r="24" fill="#d9668b"/><path d="M59 22a24 24 0 0 1-12 46 24 24 0 0 0 12-46z" fill="#7d2f73"/><path d="M8 46c0 8 84 8 84 0" fill="none" stroke="#f3c79a" stroke-width="3"/></g><path d="M0 88q50-8 100 0v12H0z" fill="#04061a"/>'),
-    scene('#f0a65a', '#d9574c', '<circle cx="50" cy="40" r="17" fill="#ffe3a8"/><path d="M0 66q28-16 52 0t48-4v38H0z" fill="#9b3042"/><path d="M0 82q30-14 58 0t42-2v20H0z" fill="#571c36"/>'),
-    scene('#0d2546', '#3f86a8', '<circle cx="70" cy="28" r="10" fill="#f4f1dc"/><path d="M0 62q12-9 25 0t25 0 25 0 25 0v38H0z" fill="#1d5f86"/><path d="M0 76q12-9 25 0t25 0 25 0 25 0v24H0z" fill="#123f63"/><path d="M36 58h30l-6 9H42zM50 28v28H37z" fill="#f4f1dc"/>'),
-    scene('#1b1c3d', '#46508f', '<path d="M66 20a17 17 0 1 0 9 27 15 15 0 0 1-9-27z" fill="#f2e6b8"/><g fill="#10122b"><path d="M16 88l12-40 12 40zM38 92l14-52 14 52zM64 90l11-36 11 36z"/><path d="M0 86h100v14H0z"/></g>'),
-    scene('#3a1730', '#b3476b', '<path d="M50 78S20 60 20 40a16 16 0 0 1 30-8 16 16 0 0 1 30 8c0 20-30 38-30 38z" fill="#ff9aa6"/>'),
-    scene('#123b36', '#2f8d72', '<circle cx="50" cy="55" r="27" fill="#f5c451"/><path d="M27 41l3-19 17 9zM73 41l-3-19-17 9z" fill="#f5c451"/><circle cx="41" cy="52" r="4" fill="#20342e"/><circle cx="59" cy="52" r="4" fill="#20342e"/><path d="M46 61h8l-4 5z" fill="#20342e"/>')
-];
+const DEFAULT_AVATARS = Array.from({ length: 12 }, (_, i) => `avatares/${i}.svg`);
 
 // ---------- Fundo ----------
 function setAmbient(path) { if (!path) return; const i = $('ambient').querySelector('img'); i.onload = () => i.classList.add('on'); i.src = tmdbImg(path, 'w1280'); }
@@ -96,7 +86,7 @@ function logout() { localStorage.removeItem('flowTvLogin'); window.location.relo
 let editingProfiles = false;
 // Os ícones antigos são SVG com aspas dentro do endereço.
 const cssUrl = u => `url("${u.replace(/"/g, "%22")}")`;
-const paintAvatar = (el, p) => { el.style.backgroundImage = p.avatar ? cssUrl(p.avatar) : ''; el.textContent = p.avatar ? '' : (p.name || '?').charAt(0).toUpperCase(); };
+const paintAvatar = (el, p) => { el.style.backgroundImage = p.avatar ? cssUrl(p.avatar) : ''; el.style.backgroundPosition = 'center 20%'; el.textContent = p.avatar ? '' : (p.name || '?').charAt(0).toUpperCase(); };
 function showProfileScreen() {
     showOuter('profile-screen');
     profiles = JSON.parse(localStorage.getItem(`profiles_${currentAccountKey}`) || '[]');
@@ -148,26 +138,53 @@ function saveProfile() {
     localStorage.setItem(`profiles_${currentAccountKey}`, JSON.stringify(profiles));
     closeProfileModal(); editingProfiles = false; showProfileScreen();
 }
+// Rostos do elenco, com o nome do personagem. Só animação fica de fora: lá a foto é de quem dubla.
+const FACE_TITLES = ['tv/100088', 'movie/414906', 'tv/66732', 'movie/475557', 'tv/1396', 'movie/157336', 'tv/1399', 'movie/438631', 'tv/76479', 'movie/293660', 'tv/119051', 'movie/299534', 'tv/82856', 'movie/634649', 'tv/71446', 'movie/603', 'tv/60574', 'movie/245891', 'tv/1402', 'movie/671', 'movie/11'];
+const faceCache = new Map();
+function facesOf(ref) {
+    if (!faceCache.has(ref)) faceCache.set(ref, (async () => {
+        const credits = ref.startsWith('tv') ? 'aggregate_credits' : 'credits', d = await tmdb(ref, { append_to_response: credits });
+        if (!d || d.genres?.some(g => g.id === 16)) return null;
+        const people = (d[credits]?.cast || []).filter(c => c.profile_path).slice(0, 8).map(c => ({ name: (c.roles?.[0]?.character || c.character || c.name).split(/ \/ | \(/)[0], url: tmdbImg(c.profile_path, 'h632'), small: tmdbImg(c.profile_path, 'w185') }));
+        return people.length ? { title: d.title || d.name, people } : null;
+    })().catch(() => { faceCache.delete(ref); return null; }));
+    return faceCache.get(ref);
+}
+let avatarRun = 0;
 async function showAvatarModal() {
-    const g = $('avatar-grid'); let chosen = selectedAvatarUrl;
-    g.innerHTML = ''; avatarModal.classList.remove('hidden');
-    const add = (title, urls) => {
-        if (!urls.length) return;
+    $('avatar-search').value = ''; avatarModal.classList.remove('hidden');
+    $('avatar-search').classList.toggle('hidden', !localStorage.getItem('tmdbKey'));
+    await fillAvatars('');
+}
+async function fillAvatars(query) {
+    const g = $('avatar-grid'), run = ++avatarRun; g.innerHTML = ''; g.scrollTop = 0;
+    const add = (title, list) => {
         const h = document.createElement('h4'), box = document.createElement('div');
         h.textContent = title; box.className = 'avatar-options';
-        urls.forEach((u, i) => {
-            const b = document.createElement('button');
-            b.className = 'avatar-option focusable' + (u === chosen ? ' on' : ''); b.style.backgroundImage = cssUrl(u); b.setAttribute('aria-label', `${title} ${i + 1}`);
-            b.onclick = () => { selectedAvatarUrl = u; paintAvatar($('profile-preview'), { avatar: u }); closeAvatarModal(); };
-            box.appendChild(b);
+        list.forEach(a => {
+            const b = document.createElement('button'), face = document.createElement('span');
+            b.className = 'avatar-option focusable' + (a.url === selectedAvatarUrl ? ' on' : ''); b.setAttribute('aria-label', a.name);
+            face.style.backgroundImage = cssUrl(a.small || a.url); b.append(face);
+            if (a.small) { const n = document.createElement('small'); n.textContent = a.name; b.append(n); }
+            b.onclick = () => { selectedAvatarUrl = a.url; paintAvatar($('profile-preview'), { avatar: a.url }); closeAvatarModal(); };
+            box.append(b);
         });
         g.append(h, box);
     };
-    const posters = list => list.filter(i => i.poster_path).slice(0, 8).map(i => tmdbImg(i.poster_path, 'w185'));
-    add('Clássicos', DEFAULT_AVATARS); add('Séries', posters(availablePopularSeries));
-    try { add('Animações', posters((await tmdb('discover/movie', { with_genres: 16, sort_by: 'popularity.desc' }))?.results || [])); } catch (e) {}
+    const say = text => { const m = document.createElement('p'); m.textContent = text; g.append(m); return m; };
+    if (!query) add('Do Nite', DEFAULT_AVATARS.map((url, i) => ({ url, name: `Desenho ${i + 1}` })));
+    if (!localStorage.getItem('tmdbKey')) { say('Com uma chave do TMDB, aparecem aqui também personagens de filmes e séries.'); return; }
+    const wait = say('Buscando personagens…');
+    let refs = FACE_TITLES;
+    if (query) {
+        const found = await tmdb('search/multi', { query }).catch(() => null);
+        refs = (found?.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv').slice(0, 5).map(r => `${r.media_type}/${r.id}`);
+    }
+    let any = false; const all = refs.map(facesOf);
+    for (const one of all) { const f = await one; if (run !== avatarRun) return; if (f) { any = true; wait.remove(); add(f.title, f.people); } }
+    if (run === avatarRun && !any) wait.textContent = query ? 'Não achei personagens com esse nome.' : 'Não consegui buscar os personagens agora.';
 }
-function closeAvatarModal() { avatarModal.classList.add('hidden'); $('profile-name-input').focus(); }
+function closeAvatarModal() { avatarRun++; avatarModal.classList.add('hidden'); $('profile-name-input').focus(); }
 function setupPeople() {
     $('login-form').onsubmit = e => { e.preventDefault(); processXtreamLogin(); };
     $('xtream-url').addEventListener('input', readListLink);
@@ -176,6 +193,7 @@ function setupPeople() {
     $('cancel-profile-btn').onclick = closeProfileModal;
     $('change-avatar-btn').onclick = showAvatarModal;
     $('cancel-avatar-btn').onclick = closeAvatarModal;
+    let typing; $('avatar-search').oninput = e => { clearTimeout(typing); typing = setTimeout(() => fillAvatars(e.target.value.trim()), 400); };
     $('switch-profile-btn').onclick = switchProfile;
     $('logout-btn').onclick = logout;
 }

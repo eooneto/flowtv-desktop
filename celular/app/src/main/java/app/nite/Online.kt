@@ -73,6 +73,16 @@ class Tmdb(private val vault: Vault, var base: String = "https://api.themoviedb.
             d.optJSONObject("videos")?.optJSONArray("results").objects().firstOrNull { it.str("site") == "YouTube" && it.str("type") == "Trailer" }?.str("key").orEmpty())
     }
     /** Nome, sinopse e imagem de cada episódio da temporada. */
+    /** Rostos do elenco, com o nome do personagem. Animação fica de fora: lá a foto é de quem dubla. */
+    private val faceCache = java.util.concurrent.ConcurrentHashMap<String, Faces>()
+    suspend fun faces(ref: String): Faces? = faceCache[ref] ?: run {
+        val credits = if (ref.startsWith("tv")) "aggregate_credits" else "credits"; val d = get(ref, "append_to_response" to credits) ?: return null
+        if (d.optJSONArray("genres").objects().any { it.optInt("id") == 16 }) return null
+        val people = d.optJSONObject(credits)?.optJSONArray("cast").objects().filter { it.str("profile_path").isNotEmpty() }.take(8).map { c ->
+            (c.optJSONArray("roles").objects().firstOrNull()?.str("character").orEmpty().ifEmpty { c.str("character") }.ifEmpty { c.str("name") }).split(" / ", " (")[0] to image(c.str("profile_path"), "h632") }
+        if (people.isEmpty()) null else Faces(d.str("title").ifEmpty { d.str("name") }, people).also { faceCache[ref] = it }
+    }
+    suspend fun faceTitles(query: String): List<String> = if (query.isBlank()) FACE_TITLES else get("search/multi", "query" to query)?.optJSONArray("results").objects().filter { it.str("media_type") in setOf("movie", "tv") }.take(5).map { "${it.str("media_type")}/${it.optInt("id")}" }
     suspend fun season(id: Int, season: Int): Map<Int, Triple<String, String, String>> = stills.getOrPut(id * 1000 + season) {
         get("tv/$id/season/$season")?.optJSONArray("episodes").objects().associate { it.optInt("episode_number") to Triple(it.str("name"), it.str("overview"), image(it.str("still_path"), "w300")) }
     }
@@ -168,3 +178,6 @@ fun parseSrt(text: String): List<Cue> = text.replace("\uFEFF", "").replace("\r",
 }.sortedBy { it.from }
 
 fun clock(ms: Long): String { val s = maxOf(0, ms) / 1000; return if (s >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) else String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60) }
+
+data class Faces(val title: String, val people: List<Pair<String, String>>)
+val FACE_TITLES = listOf("tv/100088", "tv/66732", "tv/1396", "tv/1399", "tv/76479", "tv/119051", "tv/82856", "tv/71446", "tv/60574", "tv/1402", "movie/414906", "movie/475557", "movie/157336", "movie/438631", "movie/293660", "movie/299534", "movie/634649", "movie/603", "movie/245891", "movie/671", "movie/11")

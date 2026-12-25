@@ -38,7 +38,7 @@ data class Progress(val item: Item, val episode: Episode?, val position: Long, v
 data class Account(val server: String = "", val user: String = "", val pass: String = "", val m3u: String = "") {
     val id get() = if (m3u.isNotEmpty()) "m3u:$m3u" else "$server|$user"
 }
-data class Profile(val id: Long, val name: String, val avatar: Int, val kids: Boolean)
+data class Profile(val id: Long, val name: String, val avatar: Int, val kids: Boolean, val photo: String = "")
 
 class Catalog(
     val movies: List<Item> = emptyList(), val series: List<Item> = emptyList(), val channels: List<Channel> = emptyList(),
@@ -160,6 +160,6 @@ class Store(context: Context) {
     fun flag(name: String, default: Boolean, value: Boolean) = prefs.edit().putBoolean(name, value).apply()
     fun list(name: String): List<JSONObject> = runCatching { JSONArray(prefs.getString(name, "[]")).objects() }.getOrDefault(emptyList())
     fun list(name: String, values: List<JSONObject>) = prefs.edit().putString(name, JSONArray(values).toString()).apply()
-    fun profiles(account: String) = list("perfis:$account").map { Profile(it.getLong("id"), it.str("nome"), it.optInt("avatar"), it.optBoolean("infantil")) }
-    fun profiles(account: String, l: List<Profile>) = list("perfis:$account", l.map { JSONObject().put("id", it.id).put("nome", it.name).put("avatar", it.avatar).put("infantil", it.kids) })
+    fun profiles(account: String) = list("perfis:$account").map { Profile(it.getLong("id"), it.str("nome"), it.optInt("avatar"), it.optBoolean("infantil"), it.str("foto")) }
+    fun profiles(account: String, l: List<Profile>) = list("perfis:$account", l.map { JSONObject().put("id", it.id).put("nome", it.name).put("avatar", it.avatar).put("infantil", it.kids).put("foto", it.photo) })
 }

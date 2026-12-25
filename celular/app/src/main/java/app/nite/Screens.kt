@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,12 +88,12 @@ private fun LoadingScreen() {
 }
 
 // ---------- Perfis ----------
-@Composable fun Avatar(n: Int, modifier: Modifier) = AsyncImage("file:///android_asset/avatares/$n.svg", null, modifier.clip(CircleShape).background(Card), contentScale = ContentScale.Crop)
+@Composable fun Avatar(n: Int, modifier: Modifier, photo: String = "") = AsyncImage(photo.ifEmpty { "file:///android_asset/avatares/$n.svg" }, null, modifier.clip(CircleShape).background(Card), contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -.6f))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfilesScreen() {
-    val nite = LocalNite.current; var editing by remember { mutableStateOf<Profile?>(if (nite.profiles.isEmpty()) Profile(System.currentTimeMillis(), "", 0, false) else null) }; var manage by remember { mutableStateOf(false) }
+    val nite = LocalNite.current; var editing by remember { mutableStateOf<Profile?>(if (nite.profiles.isEmpty()) Profile(System.currentTimeMillis(), "", 0, false) else null) }; var manage by remember { mutableStateOf(false) }; var faces by remember { mutableStateOf(false) }
     BackHandler(editing != null && nite.profiles.isNotEmpty()) { editing = null }
     Box(Modifier.fillMaxSize()) {
         Waves(Modifier.fillMaxSize())
@@ -103,11 +104,11 @@ private fun ProfilesScreen() {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(26.dp), maxItemsInEachRow = 2) {
                     nite.profiles.forEach { p ->
                         Column(Modifier.width(124.dp).tap(p.name) { if (manage) editing = p else nite.choose(p) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box { Avatar(p.avatar, Modifier.size(112.dp).border(2.dp, Color(0x33FFFFFF), CircleShape)); if (manage) Box(Modifier.size(112.dp).clip(CircleShape).background(Color(0x99000000)), Alignment.Center) { Icon("edit", 28.dp) } }
+                            Box { Avatar(p.avatar, Modifier.size(112.dp).border(2.dp, Color(0x33FFFFFF), CircleShape), p.photo); if (manage) Box(Modifier.size(112.dp).clip(CircleShape).background(Color(0x99000000)), Alignment.Center) { Icon("edit", 28.dp) } }
                             T(p.name, 16.sp, Modifier.padding(top = 10.dp), weight = 650, lines = 1); if (p.kids) T("Infantil", 13.sp, color = Soft)
                         }
                     }
-                    if (nite.profiles.size < 6 && !manage) Column(Modifier.width(124.dp).tap("Novo perfil") { editing = Profile(System.currentTimeMillis(), "", nite.profiles.size % 8, false) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (nite.profiles.size < 6 && !manage) Column(Modifier.width(124.dp).tap("Novo perfil") { editing = Profile(System.currentTimeMillis(), "", nite.profiles.size % 12, false) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(112.dp).glass(CircleShape), Alignment.Center) { Icon("plus", 32.dp) }; T("Novo perfil", 16.sp, Modifier.padding(top = 10.dp), color = Soft)
                     }
                 }
@@ -115,9 +116,10 @@ private fun ProfilesScreen() {
             } else {
                 val old = nite.profiles.any { it.id == e.id }; var sure by remember { mutableStateOf(false) }
                 T(if (old) "Editar perfil" else "Crie o seu perfil", 28.sp, weight = 800)
-                Avatar(e.avatar, Modifier.size(124.dp).border(2.dp, Color(0x55FFFFFF), CircleShape))
+                Avatar(e.avatar, Modifier.size(124.dp).border(2.dp, Color(0x55FFFFFF), CircleShape), e.photo)
                 Column(Modifier.glass(RoundedCornerShape(26.dp)).padding(18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), maxItemsInEachRow = 4) { repeat(8) { n -> Avatar(n, Modifier.size(58.dp).tap("Ícone ${n + 1}") { editing = e.copy(avatar = n) }.border(if (n == e.avatar) 3.dp else 0.dp, if (n == e.avatar) Color.White else Color.Transparent, CircleShape)) } }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), maxItemsInEachRow = 4) { repeat(12) { n -> Avatar(n, Modifier.size(58.dp).tap("Ícone ${n + 1}") { editing = e.copy(avatar = n, photo = "") }.border(if (n == e.avatar && e.photo.isEmpty()) 3.dp else 0.dp, if (n == e.avatar && e.photo.isEmpty()) Color.White else Color.Transparent, CircleShape)) } }
+                    if (nite.vault["tmdb"].isNotEmpty()) Pill("Personagens de filmes e séries", Modifier.fillMaxWidth()) { faces = true }
                     Field(e.name, { editing = e.copy(name = it.take(20)) }, "Nome", "Nome", last = true)
                     Toggle("Perfil infantil", "Mostra só as categorias infantis da lista.", e.kids) { editing = e.copy(kids = it) }
                     Pill("Salvar", Modifier.fillMaxWidth(), primary = true, enabled = e.name.isNotBlank()) { val p = e.copy(name = e.name.trim()); nite.saveProfile(p); editing = null; manage = false; if (!old) nite.choose(p) }
@@ -125,6 +127,27 @@ private fun ProfilesScreen() {
                 }
             }
         }
+    }
+    editing?.let { e -> if (faces) FacesScreen({ faces = false }) { editing = e.copy(photo = it); faces = false } }
+}
+
+@Composable
+private fun FacesScreen(close: () -> Unit, pick: (String) -> Unit) {
+    val nite = LocalNite.current; var query by remember { mutableStateOf("") }; val found = remember { mutableStateListOf<Faces>() }; var busy by remember { mutableStateOf(true) }
+    BackHandler { close() }
+    LaunchedEffect(query) {
+        busy = true; if (query.isNotEmpty()) kotlinx.coroutines.delay(400); found.clear()
+        kotlinx.coroutines.coroutineScope { val scope = this; nite.tmdb.faceTitles(query.trim()).map { r -> scope.async { nite.tmdb.faces(r) } }.forEach { it.await()?.let(found::add) } }; busy = false
+    }
+    LazyColumn(Modifier.fillMaxSize().background(Night).safeDrawingPadding(), contentPadding = PaddingValues(vertical = 16.dp)) {
+        item { Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) { Round("back", "Voltar", onTap = close); T("Personagens", 24.sp, Modifier.padding(start = 14.dp), weight = 800) } }
+        item { Box(Modifier.padding(18.dp)) { Field(query, { query = it }, "Buscar filme ou série", "Buscar filme ou série", last = true) } }
+        items(found.size) { i -> val f = found[i]
+            T(f.title, 18.sp, Modifier.padding(start = 18.dp, top = 10.dp), weight = 750, lines = 1)
+            LazyRow(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(f.people.size) { k -> val (name, url) = f.people[k]
+                Column(Modifier.width(88.dp).tap(name) { pick(url) }, horizontalAlignment = Alignment.CenterHorizontally) { Avatar(0, Modifier.size(88.dp), url); T(name, 13.sp, Modifier.padding(top = 7.dp), color = Soft, lines = 1) } } }
+        }
+        if (found.isEmpty()) item { T(if (busy) "Buscando personagens…" else "Não achei personagens.", 15.sp, Modifier.padding(18.dp), color = Soft) }
     }
 }
 
@@ -185,7 +208,7 @@ private fun HomePage() {
         }
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(if (scrolled) 0xF008080A else 0x8C08080A), Color.Transparent))).statusBarsPadding().padding(start = SIDE, end = SIDE, top = 8.dp, bottom = 26.dp)) {
             Image(painterResource(R.drawable.logo), "Nite", Modifier.height(24.dp).align(Alignment.CenterStart))
-            nite.profile?.let { Avatar(it.avatar, Modifier.align(Alignment.CenterEnd).size(38.dp).tap("Perfil e configurações") { nite.settings = true }.border(1.dp, Color(0x40FFFFFF), CircleShape)) }
+            nite.profile?.let { Avatar(it.avatar, Modifier.align(Alignment.CenterEnd).size(38.dp).tap("Perfil e configurações") { nite.settings = true }.border(1.dp, Color(0x40FFFFFF), CircleShape), it.photo) }
         }
     }
 }
@@ -198,8 +221,13 @@ private val FADE = Brush.verticalGradient(0f to Color(0x4008080A), .3f to Color.
 
 @Composable
 private fun TitleArt(item: Item, d: Details?, center: Boolean) {
-    var logo by remember(item.key) { mutableStateOf(false) }
-    if (d?.logo?.isNotEmpty() == true) AsyncImage(d.logo, item.title, Modifier.fillMaxWidth(if (center) .74f else .7f).heightIn(max = 110.dp).then(if (logo) Modifier else Modifier.height(1.dp)), contentScale = ContentScale.Fit, alignment = if (center) Alignment.Center else Alignment.CenterStart, onSuccess = { logo = true })
+    // A imagem é pedida no tamanho original: medir pelo espaço reservado antes de carregar a deixava borrada.
+    var ratio by remember(d?.logo) { mutableFloatStateOf(0f) }; val logo = ratio > 0; val width = LocalConfiguration.current.screenWidthDp * .72f
+    if (d?.logo?.isNotEmpty() == true) {
+        val context = androidx.compose.ui.platform.LocalContext.current; val request = remember(d.logo) { coil3.request.ImageRequest.Builder(context).data(d.logo).size(coil3.size.Size.ORIGINAL).build() }
+        AsyncImage(request, item.title, if (logo) Modifier.size(width.dp, minOf(width / ratio, 112f).dp) else Modifier.size(1.dp).alpha(0f), contentScale = ContentScale.Fit, alignment = if (center) Alignment.Center else Alignment.CenterStart,
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.High, onSuccess = { val i = it.result.image; if (i.height > 0) ratio = i.width / i.height.toFloat() })
+    }
     if (!logo) T(item.title, 34.sp, weight = 800, lines = 3, height = 1.08f, align = if (center) TextAlign.Center else TextAlign.Start, shadow = true)
 }
 
@@ -411,7 +439,7 @@ private fun SettingsScreen() {
     var autoNext by remember { mutableStateOf(nite.store.flag("proximo", true)) }; var sure by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Night).clickable(remember { MutableInteractionSource() }, null) {}.verticalScroll(rememberScrollState()).safeDrawingPadding().padding(SIDE), Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { T("Configurações", 28.sp, Modifier.weight(1f), weight = 800); Round("close", "Fechar", sound = "voltar") { nite.settings = false } }
-        nite.profile?.let { p -> Block { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(p.avatar, Modifier.size(52.dp)); T(p.name, 17.sp, Modifier.weight(1f).padding(horizontal = 14.dp), weight = 700, lines = 1); Chip("Trocar", false) { nite.switchProfile() } } } }
+        nite.profile?.let { p -> Block { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(p.avatar, Modifier.size(52.dp), p.photo); T(p.name, 17.sp, Modifier.weight(1f).padding(horizontal = 14.dp), weight = 700, lines = 1); Chip("Trocar", false) { nite.switchProfile() } } } }
         Block { Toggle("Sons do app", "Toque dos botões e música da abertura.", nite.sound.on) { nite.sound.set(it) }; Toggle("Próximo episódio sozinho", "Quando um episódio acaba, o seguinte começa.", autoNext) { autoNext = it; nite.store.flag("proximo", true, it) } }
         Block {
             T("Capas e sinopses", 17.sp, weight = 700); T(if (nite.tmdb.key.isEmpty()) "Usa a sua chave grátis do TMDB." else "Chave do TMDB guardada.", 14.sp, color = Soft)
