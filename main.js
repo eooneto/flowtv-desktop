@@ -41,6 +41,7 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      enableBlinkFeatures: 'AudioVideoTracks', // troca de áudio em arquivos com mais de uma faixa
       preload: path.join(__dirname, 'preload.js') 
     }
   });
