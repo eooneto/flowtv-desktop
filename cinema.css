@@ -21,6 +21,8 @@
 #top-bar { position: absolute; inset: 0 0 auto 0; height: 104px; z-index: 20; pointer-events: none; }
 #top-bar > * { pointer-events: auto; position: absolute; top: 24px; height: 56px; }
 #brand { left: var(--pad); line-height: 56px; font-size: 25px; font-weight: 800; letter-spacing: -.03em; transition: opacity .3s; pointer-events: none; }
+.app-name svg { display: block; }
+#brand svg { height: 25px; margin-top: 15px; }
 #main-app.scrolled #brand { opacity: 0; }
 #menu-pill { left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 28px; font-size: 17px; }
 #menu-pill .nav-link { height: 44px; padding: 0 20px; border-radius: 22px; display: flex; align-items: center; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; }
@@ -261,6 +263,7 @@
 .setup-step h1, .setup-step h2 { font-weight: 800; letter-spacing: -.045em; line-height: .98; font-size: clamp(44px,6vw,112px); }
 .setup-step.hello { grid-template-columns: 1fr; gap: 0; }
 .setup-step.hello h1 { font-size: clamp(80px,14vw,260px); letter-spacing: -.06em; animation: rise 1.4s cubic-bezier(.2,.9,.25,1) both; }
+.setup-step.hello h1 svg { width: clamp(340px,50vw,960px); max-width: 100%; }
 .setup-step.hello p { font-size: clamp(22px,2.4vw,44px); margin-top: 14px; font-weight: 500; animation: rise 1.4s .25s cubic-bezier(.2,.9,.25,1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(40px); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
 .setup-text p { font-size: clamp(18px,1.6vw,29px); line-height: 1.4; margin-top: 18px; max-width: 22em; color: #e6e6ea; }

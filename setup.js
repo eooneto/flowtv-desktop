@@ -1,5 +1,6 @@
 // Primeira abertura: boas-vindas, chave do TMDB, chave das legendas e a lista.
 const APP_NAME = 'Nite';
+const LOGO = '<svg viewBox="90 50 1860 422" fill="currentColor" aria-hidden="true"><path d="M185 470C290 375 390 326 490 326 650 326 740 447 840 446 862 446 878 440 892 430 860 472 800 505 742 505 610 505 530 390 395 390 320 390 250 420 185 470ZM98 572C180 505 250 468 330 468 500 468 590 598 700 598 755 598 810 575 849 535 810 610 720 660 622 660 470 660 390 523 245 523 190 523 140 545 98 572Z" transform="translate(0 -222)"/><path fill-rule="evenodd" d="M937 94H1003L1179 316V94H1258V459H1195L1014 235V459H937ZM1312 177H1393V459H1312ZM1353 57A45 45 0 0 1 1353 147 45 45 0 0 1 1353 57ZM1470 94H1548V177H1623V241H1548V355C1548 394 1572 403 1624 391L1628 452C1605 461 1585 465 1560 465 1505 465 1470 430 1470 370V241H1427V177H1470ZM1940 341H1727C1733 380 1760 405 1797 405 1828 405 1850 392 1862 369L1920 402C1895 442 1850 465 1795 465 1708 465 1647 402 1647 315 1647 228 1710 165 1795 165 1882 165 1942 228 1942 313 1942 323 1941 332 1940 341ZM1727 291H1862C1855 253 1830 231 1795 231 1760 231 1734 253 1727 291Z"/></svg>';
 const SETUP_STEPS = ['ola', 'capas', 'legendas', 'lista'];
 let setupSteps = SETUP_STEPS, setupAt = 0;
 
@@ -132,7 +133,7 @@ const flow = (() => {
 })();
 
 function setupFirstRun() {
-    document.querySelectorAll('.app-name').forEach(e => { e.textContent = APP_NAME; });
+    document.querySelectorAll('.app-name').forEach(e => { e.innerHTML = LOGO; e.setAttribute('aria-label', APP_NAME); });
     $('setup-back').innerHTML = ico('back');
     $('setup-back').onclick = () => moveStep(-1);
     $('setup-next').onclick = nextStep;
