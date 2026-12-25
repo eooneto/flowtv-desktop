@@ -2,11 +2,12 @@
 set -u
 A=celular/app/build/outputs/apk; mkdir -p fotos
 adb install -r -g $A/debug/app-debug.apk && adb install -r -g $A/androidTest/debug/app-debug-androidTest.apk
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w app.nite.test/androidx.test.runner.AndroidJUnitRunner | tee fotos/teste.txt
 adb pull /sdcard/Android/data/app.nite/files/. fotos/ || true
 adb logcat -d > fotos/logcat.txt
-grep -E " NITE |AndroidRuntime|ExoPlayerImplInternal|Playback error" fotos/logcat.txt | cut -c1-220 | tail -40
+grep -E " NITE |AndroidRuntime|ExoPlayerImplInternal|Playback error" fotos/logcat.txt | cut -c1-1100 | tail -40
 grep -q "^OK (" fotos/teste.txt; ok=$?
 adb uninstall app.nite; adb install $A/release/app-release.apk; adb logcat -c
 adb shell monkey -p app.nite -c android.intent.category.LAUNCHER 1; sleep 12

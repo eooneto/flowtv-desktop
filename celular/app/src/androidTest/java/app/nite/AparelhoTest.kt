@@ -18,10 +18,10 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class AparelhoTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val d = UiDevice.getInstance(ins); private val app = ins.targetContext.applicationContext as NiteApp; private val nite get() = app.state
-    private fun photo(n: String) { Thread.sleep(700); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
+    private fun photo(n: String) { Thread.sleep(700); if (n == "falha") android.util.Log.i("NITE", "NA TELA (${d.currentPackageName}): " + d.findObjects(By.pkg(java.util.regex.Pattern.compile(".*"))).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(900)); val f = File(app.getExternalFilesDir(null), "$n.png"); ins.uiAutomation.takeScreenshot()?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun find(t: String) = d.wait(Until.findObject(By.text(t)), 4000) ?: d.wait(Until.findObject(By.desc(t)), 8000) ?: run { photo("falha"); throw AssertionError("não apareceu: $t") }
     private fun tap(t: String) { find(t).click(); Thread.sleep(350) }
-    private fun type(l: String, t: String) { (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).text = t }
+    private fun type(l: String, t: String) { (d.wait(Until.findObject(By.desc(l)), 8000) ?: run { photo("falha"); throw AssertionError("campo $l") }).text = t; Thread.sleep(900) }
     /** Compara dois instantes da faixa central: o vídeo aparece (tem cores) e anda (muda). */
     private fun moving(what: String) {
         fun grab() = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false).let { b -> IntArray(40 * 12) { i -> b.getPixel(b.width * (30 + i % 40) / 100, b.height * (22 + i / 40) / 100) } }
@@ -39,7 +39,7 @@ class AparelhoTest {
         ui { nite.tmdb.base = "$base/tmdb"; nite.subs.base = "$base/subs"; nite.vault["subs"] = "boa" }
         assertEquals("o cofre guarda de verdade", "boa", Vault(app)["subs"])
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        find("Começar"); photo("1-guia"); tap("Começar"); type("Chave do TMDB", "0123456789abcdef0123456789abcdef"); photo("2-capas"); tap("Próximo"); find("Legendas"); Thread.sleep(600); tap("Pular")
+        d.wait(Until.findObject(By.text("Começar")), 40_000); find("Começar"); photo("1-guia"); tap("Começar"); type("Chave do TMDB", "0123456789abcdef0123456789abcdef"); photo("2-capas"); tap("Próximo"); find("Legendas"); Thread.sleep(600); tap("Pular")
         type("Servidor", base); type("Usuário", "u"); type("Senha", "p"); photo("3-lista"); tap("Entrar")
         type("Nome", "Sofia"); photo("4-perfil"); tap("Salvar"); find("Filmes em alta"); photo("5-inicio")
         tap("Filmes"); find("Ficção científica"); photo("6-filmes"); tap("Interestelar"); find("Ver trailer"); photo("7-ficha"); tap("Assistir")
