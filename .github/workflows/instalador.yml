@@ -31,8 +31,14 @@ jobs:
       - name: Instalar e abrir
         shell: pwsh
         run: |
-          $p = Start-Process -Wait -PassThru (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
-          Write-Host "Instalador terminou com codigo $($p.ExitCode)"
+          # Varias instalacoes do zero: o empacotador antigo travava so de vez em quando.
+          foreach ($n in 1..6) {
+            Get-ChildItem HKCU:\Software | Where-Object { "$($_.GetValue('InstallLocation'))" -like '*flowtv*' } | Remove-Item -Recurse
+            $p = Start-Process -Wait -PassThru (Get-Item dist/FlowTV-Setup-*.exe).FullName -ArgumentList '/S'
+            $local = Get-ChildItem HKCU:\Software | ForEach-Object { $_.GetValue('InstallLocation') } | Where-Object { $_ -like '*flowtv*' }
+            Write-Host "Instalacao ${n}: codigo $($p.ExitCode), pasta $local"
+            if ($p.ExitCode -ne 0 -or -not $local) { $falhou = $true }
+          }
           $clock = [Diagnostics.Stopwatch]::StartNew()
           do {
             $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles -Recurse -Filter FlowTV.exe -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -45,6 +51,7 @@ jobs:
             Get-WinEvent -LogName Application -MaxEvents 15 | Format-List TimeCreated, ProviderName, Message | Out-String | Write-Host
             throw 'O instalador nao deixou o FlowTV no computador'
           }
+          if ($falhou) { throw 'Alguma instalacao falhou' }
           Write-Host "Instalado em $($exe.FullName), versao $($exe.VersionInfo.ProductVersion)"
           Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222'
           Start-Sleep 12
