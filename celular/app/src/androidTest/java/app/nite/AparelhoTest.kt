@@ -48,6 +48,9 @@ class AparelhoTest {
     private fun until(what: String, s: Int = 25, ok: () -> Boolean) { repeat(s * 5) { if (ui(ok)) return; Thread.sleep(200) }; photo("falha"); fail("não aconteceu: $what") }
     private fun controls(label: String) { repeat(4) { if (d.hasObject(By.desc(label))) return; d.click(d.displayWidth / 2, d.displayHeight / 5); if (d.wait(Until.hasObject(By.desc(label)), 3000) == true) return }; photo("falha"); fail("controles: $label") }
 
+    /** Os controles somem sozinhos; num emulador lento o toque pode cair depois disso. Insiste até o painel abrir. */
+    private fun panel(button: String, inside: String) { repeat(5) { press(button); if (d.wait(Until.hasObject(By.text(inside)), 5000) == true) return }; photo("falha"); fail("painel: $button") }
+
     @Test fun doGuiaAoVideo() {
         Configurator.getInstance().waitForIdleTimeout = 0
         val s = MockWebServer().apply { dispatcher = FakeServer { n -> runCatching { ins.context.assets.open(n).use { it.readBytes() } }.getOrNull() }; start() }; val base = s.url("/").toString().trimEnd('/')
@@ -61,12 +64,12 @@ class AparelhoTest {
 
         // Filme: anda, tem som AC3 e aceita legenda da internet
         until("tela deitada") { nite.playing != null }; moving("filme"); clearDialogs(); controls("Legendas"); photo("8-player"); assertTrue("deitado", d.displayWidth > d.displayHeight)
-        press("Legendas"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
+        panel("Legendas", "Buscar na internet"); tap("Buscar na internet"); tap("Português (Brasil)"); find("Exemplo de legenda na tela"); tap("Fechar"); photo("9-legenda")
         // Abrir o seletor de arquivos e desistir: volta ao vídeo, sem virar janela flutuante
-        press("Legendas"); tap("Abrir arquivo de legenda"); Thread.sleep(4000); assertNotEquals("seletor aberto", app.packageName, d.currentPackageName); d.pressBack(); assertTrue("voltou ao vídeo", d.wait(Until.hasObject(By.pkg(app.packageName).desc("Fechar")), 10_000) == true); tap("Fechar"); moving("filme depois do seletor")
+        panel("Legendas", "Abrir arquivo de legenda"); tap("Abrir arquivo de legenda"); Thread.sleep(4000); assertNotEquals("seletor aberto", app.packageName, d.currentPackageName); d.pressBack(); assertTrue("voltou ao vídeo", d.wait(Until.hasObject(By.pkg(app.packageName).desc("Fechar")), 10_000) == true); tap("Fechar"); moving("filme depois do seletor")
         until("guardar o ponto do filme", 40) { nite.progress.firstOrNull()?.let { it.position > 15_000 && it.duration > 60_000 } == true }
         assertEquals("sem aviso de som incompatível", "", nite.toast)
-        press("Avançar 10 segundos"); press("Opções"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
+        press("Avançar 10 segundos"); panel("Opções", "Áudio"); tap("Áudio"); assertFalse("AC3 tocável", d.hasObject(By.text("O celular não toca este formato"))); photo("10-audio"); tap("Fechar")
         press("Janela flutuante"); Thread.sleep(2500); photo("11-flutuante")
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         ui { nite.playing = null }; Thread.sleep(2000); assertTrue("volta em pé", d.displayHeight > d.displayWidth)
