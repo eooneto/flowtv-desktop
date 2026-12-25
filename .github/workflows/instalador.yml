@@ -20,6 +20,14 @@ jobs:
       - run: npx electron-builder --win --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Conferir o latest.yml
+        shell: pwsh
+        run: |
+          $exe = Get-Item dist/FlowTV-Setup-*.exe
+          $yml = Get-Content dist/latest.yml -Raw
+          $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::Create().ComputeHash([IO.File]::ReadAllBytes($exe.FullName)))
+          if (-not $yml.Contains($hash) -or -not $yml.Contains($exe.Name)) { throw 'latest.yml nao bate com o instalador' }
+          Write-Host "Confere: $($exe.Name)"
       - name: Instalar e abrir
         shell: pwsh
         run: |

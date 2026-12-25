@@ -28,7 +28,8 @@
     "productName": "FlowTV",
     "artifactName": "FlowTV-Setup-${version}.${ext}",
     "files": [
-      "**/*"
+      "**/*",
+      "!.github"
     ],
     "win": {
       "target": "nsis",
