@@ -57,12 +57,12 @@ async function fillEpisodeList(item) {
 // ---------- Abrir e fechar ----------
 function playStream(item, epList = [], curIdx = -1, resume = true) {
     if (item.type === 'series' || item.type === 'group') { showDetails(item); return; }
-    if (!playerOpen()) { setSpeed(1); setSleep(0); setFit('contain'); captionDelay = 0; panelTab = null; }
+    if (!playerOpen()) { setSpeed(1); setSleep(0); setFit('contain'); panelTab = null; }
     saveProgressNow();
     currentPlayingInfo = { item, episodeList: epList, currentIndex: curIdx };
     stopHero(); closeDetailsModal(false); $('person-credits-modal').classList.add('hidden');
     playerModal.classList.remove('hidden');
-    openSource(item, resume);
+    openSource(item, resume); resetSubs(item);
     renderPlayerInfo(); renderPanel(); handlePlayerMouseMove();
     fillEpisodeList(item);
     clearInterval(saveProgressInterval);
@@ -223,16 +223,7 @@ function panelTabs() {
         else if (!hls && native?.length > 1) opts = [...native].map((t, i) => [trackName(t.label, t.language, i), t.enabled, () => [...native].forEach(o => { o.enabled = o === t; })]);
         return [opts.length ? { title: 'Idioma', opts } : { text: 'Este vídeo tem só um áudio.' }];
     };
-    tabs['Legenda'] = () => {
-        const subs = hls?.subtitleTracks || [];
-        if (!subs.length) return [{ text: 'Este vídeo não trouxe legenda.' }];
-        const delay = v => () => { captionDelay = v; drawCaption(); };
-        return [
-            { title: 'Idioma', opts: [['Sem legenda', hls.subtitleTrack < 0, () => { hls.subtitleTrack = -1; drawCaption(); }], ...subs.map((t, i) => [trackName(t.name, t.lang, i), i === hls.subtitleTrack, () => { hls.subtitleTrack = i; hls.subtitleDisplay = false; }])] },
-            { title: 'Tamanho', line: true, opts: [['Pequena', .8], ['Média', 1], ['Grande', 1.35]].map(([n, v]) => [n, captionSize === v, () => { captionSize = v; $('player-caption').style.setProperty('--cap', v); }]) },
-            { title: 'Atraso', line: true, opts: [['−0,5 s', false, delay(captionDelay - .5)], [`${captionDelay > 0 ? '+' : ''}${String(captionDelay).replace('.', ',').replace('-', '−')} s`, true, delay(0)], ['+0,5 s', false, delay(captionDelay + .5)]] }
-        ];
-    };
+    tabs['Legenda'] = () => subtitleGroups(item);
     tabs['Imagem'] = () => {
         const groups = [], levels = hls?.levels || [], versions = isLive() ? groupOf(item)?.versions || [] : [];
         if (versions.length > 1) {
@@ -266,9 +257,14 @@ function renderPanel(center = false) {
     names.forEach(n => $('panel-tabs').appendChild(button('', 'tab:' + n, n, n === panelTab, () => { panelTab = n; renderPanel(true); })));
     tabs[panelTab]().forEach((g, gi) => {
         if (g.text) { const p = document.createElement('p'); p.textContent = g.text; p.style.paddingTop = '12px'; body.appendChild(p); return; }
+        if (g.button) { const b = button('opt-action', `${panelTab}:${gi}`, g.button, false, () => { g.go(); renderPanel(); }); b.removeAttribute('aria-pressed'); body.appendChild(b); return; }
         const h = document.createElement('h3'), list = document.createElement('div');
         h.textContent = g.title; list.className = 'opt-list' + (g.line ? ' line' : '');
-        g.opts.forEach(([label, on, go], i) => list.appendChild(button('opt', `${panelTab}:${gi}:${i}`, label, on, () => { go(); renderPanel(); })));
+        g.opts.forEach(([label, on, go, sub], i) => {
+            const b = button('opt', `${panelTab}:${gi}:${i}`, label, on, () => { go(); renderPanel(); });
+            if (sub) { const small = document.createElement('small'); small.textContent = b.title = sub; b.appendChild(small); }
+            list.appendChild(b);
+        });
         body.append(h, list);
     });
     if (center === true) body.querySelector('.opt-list:not(.line) .opt.on')?.scrollIntoView({ block: 'center' }); else body.scrollTop = scroll;
@@ -278,7 +274,7 @@ function renderPanel(center = false) {
 // ---------- Legenda na tela ----------
 function drawCaption() {
     const track = captionTrack(), t = videoPlayer.currentTime - captionDelay;
-    const text = hls && hls.subtitleTrack >= 0 && track?.cues ? [...track.cues].filter(c => c.startTime <= t && c.endTime > t).map(c => c.getCueAsHTML ? c.getCueAsHTML().textContent : c.text).join('\n') : '';
+    const text = netSub ? netSub.cues.filter(c => c.start <= t && c.end > t).map(c => c.text).join('\n') : hls && hls.subtitleTrack >= 0 && track?.cues ? [...track.cues].filter(c => c.startTime <= t && c.endTime > t).map(c => c.getCueAsHTML ? c.getCueAsHTML().textContent : c.text).join('\n') : '';
     if ($('player-caption').textContent !== text) $('player-caption').textContent = text;
 }
 
@@ -335,7 +331,6 @@ function setupPlayer() {
     document.addEventListener('fullscreenchange', () => { $('fullscreen-btn').innerHTML = ico(document.fullscreenElement ? 'small' : 'full'); });
     videoPlayer.addEventListener('volumechange', () => { const off = videoPlayer.muted || !videoPlayer.volume; $('volume-btn').innerHTML = ico(off ? 'mute' : 'vol'); $('volume-slider').value = off ? 0 : videoPlayer.volume; });
     videoPlayer.addEventListener('timeupdate', () => {
-        drawCaption();
         const { currentTime: t, duration: d } = videoPlayer;
         if (!Number.isFinite(d) || !d) return;
         $('progress-slider').value = t / d * 1000;

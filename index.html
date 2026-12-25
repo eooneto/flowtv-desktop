@@ -471,11 +471,19 @@
                 #fullscreen-toggle:checked ~ div { background-color: #34c759 !important; }
             </style>
             <p class="text-[10.5px] mb-4 text-center leading-relaxed" style="color:var(--text-3)">Ative o Modo Imersivo para uma experiência sem barra de título (Kiosk), ideal para usar com controle na TV. A opção será salva.</p>
+            <h4 class="text-base font-bold mb-1">Legendas da internet</h4>
+            <p class="text-sm mb-3 leading-relaxed" style="color:var(--text-2)">Crie uma conta grátis em opensubtitles.com e uma chave em API Consumers. Só com a chave são 5 downloads por dia. Com usuário e senha da conta, o limite sobe para 20.</p>
+            <input type="password" id="subs-key" class="form-input mb-2.5" placeholder="Chave de API" aria-label="Chave de API" autocomplete="off">
+            <input type="text" id="subs-user" class="form-input mb-2.5" placeholder="Usuário (opcional)" aria-label="Usuário do OpenSubtitles" autocomplete="off">
+            <input type="password" id="subs-pass" class="form-input mb-3" placeholder="Senha (opcional)" aria-label="Senha do OpenSubtitles" autocomplete="off">
+            <button id="subs-save" class="btn-primary w-full py-2.5 text-sm">Salvar legendas</button>
+            <p id="subs-message" class="text-sm mt-3 text-center" role="status"></p>
         </div>
     </div>
 
     <script src="home.js"></script>
     <script src="player.js"></script>
+    <script src="subtitles.js"></script>
     <script>
     // ==============================================================================
     // CONSTANTS
@@ -542,7 +550,7 @@
     // ==============================================================================
     // INIT
     // ==============================================================================
-    document.addEventListener('DOMContentLoaded', () => { checkSavedLogin(); setupEventListeners(); setupHome(); setupPlayer(); initGamepad(); initConfig(); });
+    document.addEventListener('DOMContentLoaded', () => { checkSavedLogin(); setupEventListeners(); setupHome(); setupPlayer(); setupSubs(); initGamepad(); initConfig(); });
 
     async function initConfig() {
         if (window.electronAPI) {
@@ -556,8 +564,8 @@
         $('tab-xtream').onclick = switchLoginTab;
         $('login-m3u-btn').onclick = processM3uLogin;
         $('login-xtream-btn').onclick = processXtreamLogin;
-        $('config-btn').onclick = () => configModal.classList.remove('hidden');
-        $('close-config-btn').onclick = () => configModal.classList.add('hidden');
+        $('config-btn').onclick = openConfig;
+        $('close-config-btn').onclick = closeConfig;
         $('fullscreen-toggle').onchange = (e) => {
             const val = e.target.checked;
             if (window.electronAPI) {
@@ -607,7 +615,7 @@
         const sel = '.content-card, .nav-link, .btn-primary, .btn-glass, .btn-icon, .season-btn, .version-btn, .episode-row, .hero-dot, .actor-card, .next-item, .panel-item, .focusable';
         const open = el => el && !el.classList.contains('hidden');
         // Só a camada de cima recebe o foco.
-        const root = playerOpen() ? (panelOpen() ? $('player-panel') : playerModal)
+        const root = open(configModal) ? configModal : playerOpen() ? (panelOpen() ? $('player-panel') : playerModal)
             : [$('person-credits-modal'), configModal, detailsModal, $('profile-menu')].find(open) || mainApp;
         return [...root.querySelectorAll(sel)].filter(el => el.getClientRects().length);
     }
@@ -639,14 +647,16 @@
     }
     function activateFocused() { if(focusedElement) focusedElement.click(); }
     function handleBack() {
-        if(playerOpen()) { if(panelOpen()) closePanel(); else stopStream(); }
+        if(!configModal.classList.contains('hidden')) closeConfig();
+        else if(playerOpen()) { if(panelOpen()) closePanel(); else stopStream(); }
         else if(!$('person-credits-modal').classList.contains('hidden')) closePersonCreditsModal();
         else if(!detailsModal.classList.contains('hidden')) closeDetailsModal();
-        else if(!configModal.classList.contains('hidden')) configModal.classList.add('hidden');
         else $('profile-menu').classList.add('hidden');
     }
 
     function handleKeyDown(e) {
+        // Configurações podem abrir por cima do player
+        if(!configModal.classList.contains('hidden')) { if(e.key==='Escape') closeConfig(); return; }
         // Player keyboard controls
         if(playerOpen()) { handlePlayerKey(e); return; }
         // Arrow key navigation (same as gamepad)

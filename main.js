@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
+require('./subtitles-main')();
 
 // Configura o log para o auto-updater
 log.transports.file.level = 'info';
@@ -54,7 +55,8 @@ function createWindow() {
 app.whenReady().then(() => {
   // Lógica de rede para definir o User-Agent
   session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
-    details.requestHeaders['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36';
+    // O OpenSubtitles exige o nome do app; o disfarce de navegador é só para a lista.
+    if (!/^https:\/\/[^/]*\bopensubtitles\.com\//.test(details.url)) details.requestHeaders['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36';
     callback({ requestHeaders: details.requestHeaders });
   });
 
