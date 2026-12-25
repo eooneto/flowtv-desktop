@@ -39,11 +39,11 @@ Funciona com mouse, teclado e controle. `F11` põe o app inteiro em tela cheia.
 
 <img src="docs/celular.jpg" alt="Telas do Nite no Android" width="100%">
 
-Feito para Android 8 ou mais novo. No player, deslize à esquerda para o brilho e à direita para o volume e toque duas vezes para avançar ou voltar.
+Em fase final de testes, para Android 8 ou mais novo. No player, deslize à esquerda para o brilho e à direita para o volume e toque duas vezes para avançar ou voltar.
 
 ## Como começar
 
-1. **Baixe** a versão mais recente em [Releases](https://github.com/eooneto/flowtv-desktop/releases): `.exe` para Windows, `.apk` para Android.
+1. **Baixe** a versão mais recente em [Releases](https://github.com/eooneto/flowtv-desktop/releases). Hoje há o `.exe` para Windows; o `.apk` para Android chega em breve e, até lá, dá para gerar pelo código.
 2. **Instale.** O Windows e o Android podem avisar que o app não vem de uma loja. No Windows, use "Mais informações" e "Executar assim mesmo". No Android, permita a instalação por essa fonte.
 3. **Siga o guia** da primeira abertura. Só a lista é obrigatória:
 

@@ -1,10 +1,16 @@
-# Gera o instalador do Windows e testa se ele instala e abre. Não publica nada.
+# Gera o instalador do Windows e testa se ele instala e abre.
+# Só publica a versão quando rodado à mão, no master, com "publicar" marcado.
 name: Instalador do Windows
 on:
   push:
     branches: [claude/funny-dijkstra-w8ivpc]
     paths: ["*.js", "*.json", "*.html", "*.css", ".github/**"]
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar esta versão na página de Releases
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -86,3 +92,24 @@ jobs:
             dist/*.blockmap
             dist/latest.yml
             tela.png
+  publicar:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && inputs.publicar && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nite-instalador
+          path: pronto
+      - name: Publicar o instalador que passou nos testes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          mapfile -t f < <(find pronto -name "Nite-Setup-$v.exe*" -o -name latest.yml)
+          printf '%s\n' "${f[@]}"
+          [ "${#f[@]}" -eq 3 ] || { echo "faltam arquivos"; exit 1; }
+          gh release create "v$v" "${f[@]}" --target "$GITHUB_SHA" --title "Nite $v" --notes-file .github/novidades.md
